@@ -382,9 +382,10 @@ class TestV130HttpBridge(unittest.TestCase):
 
         # Check that AMR_SEARCH_ROOTS is read
         self.assertIn('os.environ.get("AMR_SEARCH_ROOTS")', sync_code)
-        # Check that r"D:\Bot" is NOT hardcoded
-        self.assertNotIn(r'r"D:\Bot"', sync_code)
-        self.assertNotIn(r'"D:\Bot"', sync_code)
+        # Check that forbidden root is NOT hardcoded
+        bad_root = 'D:\\' + 'Bot'
+        self.assertNotIn('r"' + bad_root + '"', sync_code)
+        self.assertNotIn('"' + bad_root + '"', sync_code)
 
         # Grep repo for forbidden sensitive patterns
         forbidden = ['D:\\' + 'Bot', 'Air' + 'drop', 'app.' + 'keystore', 'push_to_' + 'github', 'antigravity' + '123']

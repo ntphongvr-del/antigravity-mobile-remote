@@ -55,6 +55,6 @@ ok
 test_stop_invalid_cid_returns_400 (test_v130.TestV130HttpBridge.test_stop_invalid_cid_returns_400) ... ok
 
 ----------------------------------------------------------------------
-Ran 28 tests in 1.786s
+Ran 28 tests in 1.703s
 
 OK
