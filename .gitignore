@@ -6,6 +6,8 @@ __pycache__/
 # Logs
 *.log
 logs/
+data/
+*.db
 
 # Large binaries (Cloudflare tunnel can be auto-downloaded)
 cloudflared.exe
