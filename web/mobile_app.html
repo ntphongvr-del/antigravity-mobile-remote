@@ -778,16 +778,22 @@
             device_name: navigator.userAgent.includes("Android") ? "Android Phone (5G)" : "Mobile Client"
           })
         });
-        const data = await res.json();
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (parseErr) {
+          throw new Error(res.status === 404 ? "Máy tính chưa bật Bridge hoặc sai link kết nối (404 Not Found)" : `Phản hồi không hợp lệ từ máy chủ (${res.status})`);
+        }
         if (data.success) {
           document.getElementById('stepEmail').style.display = 'none';
           document.getElementById('stepCode').style.display = 'block';
           document.getElementById('pairError').innerText = "";
         } else {
-          document.getElementById('pairError').innerText = data.error;
+          document.getElementById('pairError').innerText = data.error || "Không thể yêu cầu mã";
         }
       } catch (e) {
-        document.getElementById('pairError').innerText = "Lỗi mạng: " + e.message;
+        document.getElementById('pairError').innerText = "Lỗi kết nối: " + e.message;
       }
     }
 
@@ -808,17 +814,23 @@
             device_name: "Mobile 5G"
           })
         });
-        const data = await res.json();
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (parseErr) {
+          throw new Error(res.status === 404 ? "Máy tính chưa bật Bridge hoặc sai link kết nối" : `Phản hồi lỗi (${res.status})`);
+        }
         if (data.success) {
           sessionToken = data.session_token;
           localStorage.setItem('anti_session_token', sessionToken);
           localStorage.setItem('anti_user_email', userEmail);
           checkAuth();
         } else {
-          document.getElementById('pairError').innerText = data.error;
+          document.getElementById('pairError').innerText = data.error || "Mã xác thực không đúng";
         }
       } catch (e) {
-        document.getElementById('pairError').innerText = "Lỗi mạng: " + e.message;
+        document.getElementById('pairError').innerText = "Lỗi kết nối: " + e.message;
       }
     }
 

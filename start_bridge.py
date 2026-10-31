@@ -5,6 +5,7 @@ import time
 import subprocess
 import threading
 import webbrowser
+from urllib.parse import urlparse
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 # Setup directory paths
@@ -44,15 +45,17 @@ class BridgeRequestHandler(BaseHTTPRequestHandler):
         self.send_error(404, "Not Found")
 
     def do_POST(self):
+        parsed = urlparse(self.path)
+        path = parsed.path
         content_len = int(self.headers.get("Content-Length", 0))
         body_bytes = self.rfile.read(content_len) if content_len > 0 else b"{}"
         try:
             body = json.loads(body_bytes.decode("utf-8"))
         except Exception:
             body = {}
-        if handle_remote_post(self, self.path, body):
+        if handle_remote_post(self, path, body):
             return
-        self.send_error(404, "Not Found")
+        self.respond_json({"success": False, "error": f"Endpoint not found: {path}"}, status=404)
 
     def log_message(self, format, *args):
         # Silence static request logging
