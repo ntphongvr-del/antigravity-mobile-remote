@@ -110,15 +110,23 @@ class PairingManager:
         device_name = str(device_name or "Android Device")[:80]
         with self.lock:
             self._purge_expired()
+            code = _new_code()
             self.pending_requests[email] = {
                 "email": email,
                 "device_name": device_name,
-                "pairing_code": _new_code(),
+                "pairing_code": code,
                 "requested_at": time.time(),
                 "time_str": time.strftime("%H:%M:%S %d/%m/%Y"),
                 "failed_attempts": 0,
                 "status": "pending_approval",
             }
+        print("\n" + "=" * 60)
+        print("[!] [YEU CAU GHEP NOI MOI TU DIEN THOAI]")
+        print(f"[*] Thiet bi : {device_name}")
+        print(f"[*] Email    : {email}")
+        print(f"[*] MA CODE 6 CHU SO: {code}")
+        print("[*] Het han sau 5 phut.")
+        print("=" * 60 + "\n", flush=True)
         return {
             "success": True,
             "message": "Yêu cầu đã được gửi tới PC. Vui lòng xem mã code hiển thị trên màn hình PC của bạn để nhập vào (hết hạn sau 5 phút)."
