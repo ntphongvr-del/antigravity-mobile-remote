@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Antigravity PC Host Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #03080a;
+      --bg-surface: #080d0f;
+      --bg-inset: #121618;
+      --border-subtle: #1e2428;
+      --border-focus: #343d46;
+      --accent-lime: #c8ff00;
+      --accent-lime-hover: #b5e800;
+      --text-main: #f4f4f5;
+      --text-muted: #8b949e;
+      --text-dim: #5c6370;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 30px 40px;
+      min-height: 100vh;
+    }
+
+    /* TOP NAVBAR */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 28px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand svg {
+      width: 28px;
+      height: 28px;
+      fill: var(--accent-lime);
+    }
+    .brand h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: -0.3px;
+    }
+    .badge-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: rgba(200, 255, 0, 0.08);
+      border: 1px solid rgba(200, 255, 0, 0.25);
+      color: var(--accent-lime);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-lime);
+      animation: pulse 1.5s infinite alternate;
+    }
+
+    /* PAGE TITLE BANNER */
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+    }
+    .title-row h2 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: -0.5px;
+      margin-bottom: 4px;
+    }
+    .title-row p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+    .btn-lime {
+      background: var(--accent-lime);
+      color: #000000;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .btn-lime:hover {
+      background: var(--accent-lime-hover);
+    }
+
+    /* GRID SECTION */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 22px;
+      position: relative;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* REQUEST BOX WITH VOLT GREEN GLOW */
+    .request-box {
+      background: var(--bg-inset);
+      border: 1px solid rgba(200, 255, 0, 0.4);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 0 20px rgba(200, 255, 0, 0.08);
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .code-display {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 34px;
+      font-weight: 700;
+      color: var(--accent-lime);
+      letter-spacing: 8px;
+      text-align: center;
+      padding: 12px;
+      background: #020506;
+      border-radius: 8px;
+      margin: 12px 0;
+      border: 1px dashed rgba(200, 255, 0, 0.5);
+    }
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-dim);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* OPENAI STYLE TABLE FOR PAIRED DEVICES */
+    .device-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .device-table th {
+      text-align: left;
+      padding: 10px 12px;
+      color: var(--text-dim);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .device-table td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-main);
+    }
+    .device-table tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .btn-revoke {
+      background: transparent;
+      color: #ef4444;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-revoke:hover {
+      background: #ef4444;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="brand">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/>
+      </svg>
+      <h1>Antigravity PC Host Manager</h1>
+    </div>
+    <div class="badge-status">
+      <span class="status-dot"></span>
+      <span>PC Host Online (Port 5678)</span>
+    </div>
+  </div>
+
+  <!-- TITLE -->
+  <div class="title-row">
+    <div>
+      <h2>Bảo Mật Ghép Nối & Thiết Bị Từ Xa</h2>
+      <p>Mã code 6 chữ số chỉ xuất hiện tại đây khi đúng Email của bạn hoặc bạn bè gửi yêu cầu từ điện thoại.</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <a href="/download/apk" class="btn-lime" style="text-decoration: none;" download>
+        <span>📲 Tải File APK (40 KB)</span>
+      </a>
+      <button class="btn-lime" style="background: var(--bg-inset); color: var(--text-main); border: 1px solid var(--border-subtle);" onclick="refreshData()">
+        <span>🔄 Làm mới</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- APK DOWNLOAD CARD BANNER -->
+  <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 18px 24px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex; align-items: center; gap: 20px;">
+      <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAZoAAAGaAQAAAAAefbjOAAADjElEQVR4nO1cXY6jMAy2C1IfQZoD9CjhZqs90t4AjjIHWAkekYK88g8h7cxKw3Y1KsTfQ0QBS43j2s5np0iwG8NlvwyACxlcEQZXxGEUMaGhmxBhaBfEDnjgBx0AILY8KOpDzGk/XMjAC1xFuURoJIRUBAMC0HCLNQEsNcBURwg9P5zeXHslmBHqb188g96vCML7leyK2GZWl3GQOe2EC32miInNgkNHoBkRbxFgUFO5h2uvFEU0EYjGirCbruwjxCks+MEsjjSnr8KFDLrUtH7kZII9w21GGlq+0YyA+kiyjImvXHuGMyoCiMb1MoycM/xtMFRE/YvP6eJCTyiitt++YkYC4CyyUR+BGknYM+RMlqv8xIoAYkBgR8ED9Q0lz5Ccgr5nWYb7iBKiRpCV5p0msEWkQe5Rz7lFYMvxqFGEj4iSNtpyU2Yb0fyGuBGJH2ogLz6niws96SOqOzuAFDDYItQsUsAQuEWc2fbAFrnh7MFWXJNI9QeSPQh/nZ66RZxeaEFhKqlXFnthzlLCxGy0te0+F690HW9x/z2zBA0O2T2NGpujSKmGR42zC1W20j/xqvEDO00mpMjFjmK68j3Zm8ZjzGk3XChjqCLA0FaAYXzjQdiomSOJ0NhcF2euKvRLTVIXd+0VsfuMWawQV2CU1MZfaUzxqFEGZwkrU6kGkq5yutItorTdJ2V8xLYjXalsJSX0vRef08WF/g9DBeGhCvq49XA+ogTbg4cwAUZEJZIypRBe1yinF7vWfFL3nAy5sg7sG2cZ3FLF7yl7eYA57YcLPfZQLTVJB7Z8HtoRIPxqhcy0/Yd2TzTsM1x7hvMqAoWD+sHZw4CIa1+Vlbbk3uZBDjKnnXChFVlpS5FKoYmosLqGV8PLyiOIEweueQk4rZAzHFuLZXivOcH49q+3Hy70/F6DOEwYG7W12gr3oE0Sea3c+YhT2x6oCUAqbWUPVgI7Syu8h6oUzlKhvJSwl6lFRp1Hyi2887aos+HNrG0zFjAkwVixnRI/wpz2w4Xu+iMEkmNi99EOBJplOEN1ejOqZUT7y4Aq8im/GqEBwNBHaY3gDQdzVQDOUBVjEQY9yTUSKoXZ/l6fNrGmoWN7Ae+YKUloSlHjLnSAngneqqBHmtNX4UIrtnMYoCXOtN0M2fG/tRXT+yPKOhtOqW8Otl5s2306i12IEPq/Fx5inS4upHBFGL5PEX8AuvXMO3uvrSYAAAAASUVORK5CYII=" alt="QR Code" style="width: 80px; height: 80px; border-radius: 8px; border: 2px solid var(--accent-lime); background: #fff; padding: 2px;">
+      <div>
+        <h3 style="font-size: 15px; color: #ffffff; font-weight: 700; margin-bottom: 4px;">Quét mã QR để cài đặt App trực tiếp lên điện thoại</h3>
+        <p style="font-size: 12.5px; color: var(--text-muted);">
+          Mở Camera trên điện thoại Android quét mã này hoặc mở đường dẫn <strong style="color: var(--accent-lime);">/download/apk</strong> để tải app.
+        </p>
+      </div>
+    </div>
+    <a href="/download/apk" class="btn-lime" style="text-decoration: none;" download>
+      <span>Tải File .APK</span>
+    </a>
+  </div>
+
+  <!-- GRID -->
+  <div class="grid">
+    <!-- PENDING CODES CARD -->
+    <div class="card">
+      <div class="card-title">
+        <span>⚡ Yêu Cầu Ghép Nối Đang Chờ</span>
+        <span style="font-size: 11px; color: var(--accent-lime);" id="pendingBadge">0 Yêu cầu</span>
+      </div>
+      <div id="pendingContainer">
+        <div class="empty-state">
+          Chưa có yêu cầu nào gửi đến.<br>
+          Khi bạn hoặc bạn bè nhập Email trên điện thoại, mã Code sẽ lập tức hiện tại đây!
+        </div>
+      </div>
+    </div>
+
+    <!-- PAIRED DEVICES CARD -->
+    <div class="card">
+      <div class="card-title">
+        <span>📱 Thiết Bị Đã Ghép Nối Được Phép Ra Lệnh</span>
+        <span style="font-size: 11px; color: var(--text-muted);" id="deviceCountBadge">0 Thiết bị</span>
+      </div>
+      <div id="devicesContainer">
+        <table class="device-table">
+          <thead>
+            <tr>
+              <th>Thiết bị</th>
+              <th>Email</th>
+              <th>Quyền hạn</th>
+              <th>Hành động</th>
+            </tr>
+          </thead>
+          <tbody id="devicesTableBody">
+            <tr>
+              <td colspan="4" class="empty-state">Chưa có thiết bị nào ghép nối.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE COMMANDS FROM MOBILE -->
+  <div class="card" style="margin-top: 24px;">
+    <div class="card-title">
+      <span>📡 Nhật Ký Lệnh Từ Điện Thoại Đang Đồng Bộ Thực Thi</span>
+      <span style="font-size: 11px; color: var(--accent-lime);" id="commandsCountBadge">Live Feed</span>
+    </div>
+    <div id="commandsContainer">
+      <div class="empty-state">Chưa có lệnh nào được gửi từ điện thoại.</div>
+    </div>
+  </div>
+
+  <script>
+    async function refreshData() {
+      try {
+        const res = await fetch('/api/remote/pairing/pending');
+        const data = await res.json();
+        
+        // 1. Pending requests
+        const pCont = document.getElementById('pendingContainer');
+        const pBadge = document.getElementById('pendingBadge');
+        if (data.pending_requests && data.pending_requests.length > 0) {
+          pBadge.innerText = `${data.pending_requests.length} Yêu cầu`;
+          pCont.innerHTML = data.pending_requests.map(r => {
+            const pCode = r.pairing_code || r.code || "";
+            const timeDisplay = r.time_str || (r.created_at ? r.created_at.split('T')[1].substring(0,8) : "Vừa xong");
+            return `
+            <div class="request-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px;">
+                <span style="color:#ffffff; font-weight:700;">👤 ${r.email}</span>
+                <span style="font-size:11px; color:var(--text-muted);">${r.device_name || 'Mobile'}</span>
+              </div>
+              <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">
+                Cung cấp mã 6 chữ số này cho thiết bị để xác nhận:
+              </div>
+              <div class="code-display">${pCode}</div>
+              <div style="font-size:11px; color:var(--text-dim); text-align:right;">
+                Sinh lúc: ${timeDisplay}
+              </div>
+            </div>
+            `;
+          }).join('');
+        } else {
+          pBadge.innerText = `0 Yêu cầu`;
+          pCont.innerHTML = `
+            <div class="empty-state">
+              Chưa có yêu cầu nào gửi đến.<br>
+              Khi bạn hoặc bạn bè nhập Email trên điện thoại, mã Code sẽ lập tức hiện tại đây!
+            </div>
+          `;
+        }
+
+        // 2. Paired devices
+        const tBody = document.getElementById('devicesTableBody');
+        const dBadge = document.getElementById('deviceCountBadge');
+        if (data.paired_devices && data.paired_devices.length > 0) {
+          dBadge.innerText = `${data.paired_devices.length} Thiết bị`;
+          tBody.innerHTML = data.paired_devices.map(d => `
+            <tr>
+              <td><strong style="color:#ffffff;">📱 ${d.device_name || 'Mobile'}</strong></td>
+              <td><span style="color:var(--accent-lime); font-family: 'JetBrains Mono', monospace;">${d.email}</span></td>
+              <td><span style="color:var(--text-muted); font-size:11.5px;">Toàn quyền Agent</span></td>
+              <td><button class="btn-revoke" onclick="revokeDevice('${d.email}')">Ngắt kết nối</button></td>
+            </tr>
+          `).join('');
+        } else {
+          dBadge.innerText = `0 Thiết bị`;
+          tBody.innerHTML = `<tr><td colspan="4" class="empty-state">Chưa có thiết bị nào ghép nối.</td></tr>`;
+        }
+
+        // 3. Dispatched commands from mobile
+        const cmdRes = await fetch('/api/remote/commands/logs');
+        const cmdData = await cmdRes.json();
+        const cmdCont = document.getElementById('commandsContainer');
+        const cmdBadge = document.getElementById('commandsCountBadge');
+        if (cmdData.logs && cmdData.logs.length > 0) {
+          cmdBadge.innerText = `${cmdData.logs.length} Lệnh gần nhất`;
+          cmdCont.innerHTML = cmdData.logs.map(c => `
+            <div style="background: var(--bg-inset); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 12px 14px; margin-bottom: 8px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <div>
+                  <span style="background: rgba(200, 255, 0, 0.15); color: var(--accent-lime); border: 1px solid rgba(200, 255, 0, 0.3); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; margin-right: 8px;">
+                    ${c.agent_name}
+                  </span>
+                  <strong style="color: #ffffff; font-size: 13.5px;">"${c.prompt}"</strong>
+                </div>
+                <span style="font-size: 11px; color: var(--text-dim);">${c.timestamp} • ${c.user_email}</span>
+              </div>
+              <div style="font-size: 12.5px; color: var(--text-muted); line-height: 1.4; border-top: 1px dashed var(--border-subtle); padding-top: 6px; margin-top: 4px; white-space: pre-wrap;">
+                ${c.reply_preview || "Đang xử lý..."}
+              </div>
+            </div>
+          `).join('');
+        } else {
+          cmdBadge.innerText = "Live Feed";
+          cmdCont.innerHTML = `<div class="empty-state">Chưa có lệnh nào được gửi từ điện thoại.</div>`;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function revokeDevice(email) {
+      if (!confirm(`Bạn có chắc muốn huỷ quyền điều khiển của: ${email}?`)) return;
+      try {
+        await fetch('/api/remote/device/revoke', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email })
+        });
+        refreshData();
+      } catch (e) {
+        alert("Lỗi: " + e.message);
+      }
+    }
+
+    // Auto-refresh every 2 seconds
+    setInterval(refreshData, 2000);
+    refreshData();
+  </script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+import os
+import sys
+import json
+import time
+import subprocess
+import threading
+import webbrowser
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+
+# Setup directory paths
+CURR_DIR = os.path.dirname(os.path.abspath(__file__))
+if CURR_DIR not in sys.path:
+    sys.path.insert(0, CURR_DIR)
+
+from bridge.remote_routes import handle_remote_get, handle_remote_post
+
+PORT = 5678
+
+class BridgeRequestHandler(BaseHTTPRequestHandler):
+    def respond_json(self, data, status=200):
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "*")
+        self.end_headers()
+        self.wfile.write(json.dumps(data, ensure_ascii=False).encode("utf-8"))
+
+    def do_OPTIONS(self):
+        self.send_response(200)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "*")
+        self.end_headers()
+
+    def do_GET(self):
+        if self.path == "/" or self.path == "":
+            self.send_response(302)
+            self.send_header("Location", "/remote")
+            self.end_headers()
+            return
+        if handle_remote_get(self, self.path):
+            return
+        self.send_error(404, "Not Found")
+
+    def do_POST(self):
+        content_len = int(self.headers.get("Content-Length", 0))
+        body_bytes = self.rfile.read(content_len) if content_len > 0 else b"{}"
+        try:
+            body = json.loads(body_bytes.decode("utf-8"))
+        except Exception:
+            body = {}
+        if handle_remote_post(self, self.path, body):
+            return
+        self.send_error(404, "Not Found")
+
+    def log_message(self, format, *args):
+        # Silence static request logging
+        pass
+
+def run_tunnel():
+    cf_bin = os.path.join(CURR_DIR, "cloudflared.exe")
+    if not os.path.exists(cf_bin):
+        import shutil
+        which_cf = shutil.which("cloudflared")
+        if which_cf:
+            cf_bin = which_cf
+
+    if not os.path.exists(cf_bin):
+        print("\n[INFO] Không tìm thấy cloudflared.exe.")
+        print(f"👉 Bạn có thể truy cập qua mạng nội bộ Wifi: http://<IP_PC>:{PORT}/remote\n")
+        return
+
+    cmd = [cf_bin, "tunnel", "--url", f"http://127.0.0.1:{PORT}"]
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+
+    print("\n[Đang khởi tạo đường truyền bảo mật HTTPS từ Cloudflare...]")
+    tunnel_url = None
+    for line in proc.stdout:
+        if "trycloudflare.com" in line:
+            import re
+            m = re.search(r"https://[a-zA-Z0-9-]+\.trycloudflare\.com", line)
+            if m:
+                tunnel_url = m.group(0)
+                break
+
+    if tunnel_url:
+        print("\n" + "=" * 72)
+        print("🎉 CỔNG KẾT NỐI ANTIGRAVITY MOBILE CHO PC ĐÃ SẴN SÀNG!")
+        print("=" * 72)
+        print("📱 MÃ / LINK KẾT NỐI CHO APP ĐIỆN THOẠI (.APK / BROWSER):")
+        print(f"   {tunnel_url}")
+        print("=" * 72)
+        print("👉 HƯỚNG DẪN KẾT NỐI:")
+        print("   1. Mở App Antigravity trên điện thoại.")
+        print("   2. Dán link ở trên vào ô nhập mã kết nối của App.")
+        print("   3. Bấm 'KẾT NỐI VÀ ĐỒNG BỘ' là 2 bên tự động đồng bộ ngay!")
+        print("=" * 72 + "\n")
+        try:
+            webbrowser.open(f"http://localhost:{PORT}/host")
+        except Exception:
+            pass
+
+def main():
+    print("=" * 72)
+    print("🚀 KHỞI ĐỘNG CỔNG KẾT NỐI ANTIGRAVITY MOBILE BRIDGE")
+    print(f"[*] Đang lắng nghe cục bộ tại cổng {PORT}...")
+    print("=" * 72)
+
+    t = threading.Thread(target=run_tunnel, daemon=True)
+    t.start()
+
+    server = ThreadingHTTPServer(("0.0.0.0", PORT), BridgeRequestHandler)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\n[!] Đã dừng máy chủ kết nối.")
+
+if __name__ == "__main__":
+    main()

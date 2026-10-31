@@ -1,0 +1,4 @@
+# Antigravity Mobile Remote Bridge
+# Built entirely on standard library for ultra-lightweight performance!
+# Optional for extended HTTPS requests:
+requests>=2.28.0

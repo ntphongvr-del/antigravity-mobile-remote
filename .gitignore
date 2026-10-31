@@ -1,0 +1,25 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Logs
+*.log
+logs/
+
+# Large binaries (Cloudflare tunnel can be auto-downloaded)
+cloudflared.exe
+cloudflared
+
+# Android build artifacts & keystores
+android/build/
+android/*.keystore
+android/release.keystore
+android/debug.keystore
+
+# Local editor & OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+push_to_github.bat

@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Antigravity Remote Agent</title>
+  <meta name="theme-color" content="#03080a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="/remote/marked.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #03080a;
+      --bg-surface: #080d0f;
+      --bg-inset: #121618;
+      --border-subtle: #1e2428;
+      --border-focus: #343d46;
+      --accent-lime: #c8ff00;
+      --accent-lime-hover: #b5e800;
+      --text-main: #f4f4f5;
+      --text-muted: #8b949e;
+      --text-dim: #5c6370;
+    }
+
+    /* THEME LIGHT: GIAO DIỆN SÁNG CAO CẤP */
+    body.light-theme {
+      --bg-page: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-inset: #f1f5f9;
+      --border-subtle: #e2e8f0;
+      --border-focus: #cbd5e1;
+      --accent-lime: #16a34a;
+      --accent-lime-hover: #15803d;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #94a3b8;
+    }
+    body.light-theme .topbar {
+      background: #ffffff;
+      border-bottom-color: #e2e8f0;
+    }
+    body.light-theme .topbar-left span {
+      color: #0f172a !important;
+    }
+    body.light-theme .btn-nav {
+      color: #334155;
+    }
+    body.light-theme .profile-pill {
+      background: #f1f5f9;
+      border-color: #e2e8f0;
+      color: #0f172a;
+    }
+    body.light-theme .drawer {
+      background: #ffffff;
+      border-right-color: #e2e8f0;
+    }
+    body.light-theme .drawer-header {
+      border-bottom-color: #e2e8f0;
+    }
+    body.light-theme .drawer-header h2 {
+      color: #0f172a;
+    }
+    body.light-theme .drawer-search {
+      background: #f1f5f9;
+      border-color: #e2e8f0;
+    }
+    body.light-theme .drawer-search input {
+      color: #0f172a;
+    }
+    body.light-theme .drawer-footer {
+      background: #f8fafc;
+      border-top-color: #e2e8f0;
+    }
+    body.light-theme .surface-card {
+      background: #ffffff;
+      border-color: #e2e8f0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    body.light-theme .page-title-box h1 {
+      color: #0f172a;
+    }
+    body.light-theme .msg-agent {
+      background: rgba(240, 253, 244, 0.9);
+      color: #15803d;
+      border-color: rgba(22, 163, 74, 0.25);
+    }
+    body.light-theme .msg-agent b, body.light-theme .msg-agent strong {
+      color: #166534;
+    }
+    body.light-theme .msg-agent h1, body.light-theme .msg-agent h2, body.light-theme .msg-agent h3, body.light-theme .msg-agent h4 {
+      color: #15803d;
+    }
+    body.light-theme .msg-agent code {
+      background: #f1f5f9;
+      color: #b45309;
+      border-color: #e2e8f0;
+    }
+    body.light-theme .msg-agent pre {
+      background: #f8fafc;
+      border-color: #e2e8f0;
+      color: #15803d;
+    }
+    body.light-theme .msg-user {
+      background: #fffbeb;
+      color: #b45309;
+      border-color: #fde68a;
+    }
+    body.light-theme .input-bar {
+      background: #ffffff;
+      border-top-color: #e2e8f0;
+    }
+    body.light-theme .chat-input {
+      background: #f8fafc;
+      border-color: #e2e8f0;
+      color: #b45309;
+    }
+    body.light-theme .btn-lime {
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+    body {
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      letter-spacing: -0.01em;
+    }
+    
+    /* TOP NAVIGATION BAR */
+    .topbar {
+      flex-shrink: 0;
+      background: var(--bg-page);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 100;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn-nav {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      border-radius: 6px;
+      transition: background 0.15s;
+    }
+    .btn-nav:hover {
+      background: var(--bg-inset);
+    }
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .brand-icon {
+      width: 24px;
+      height: 24px;
+      fill: var(--accent-lime);
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .agent-selector-pill {
+      background: rgba(200, 255, 0, 0.08);
+      border: 1px solid rgba(200, 255, 0, 0.25);
+      border-radius: 6px;
+      padding: 5px 9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .agent-selector-pill:hover {
+      background: rgba(200, 255, 0, 0.15);
+      border-color: var(--accent-lime);
+    }
+
+    /* MAIN CONTAINER CARD - BẮT ĐẦU NGAY DƯỚI TOPBAR ĐỂ TỐI ĐA KHÔNG GIAN */
+    .main-wrapper {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 6px 8px 8px 8px;
+      overflow: hidden;
+    }
+    .surface-card {
+      flex: 1;
+      min-height: 0;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* CHAT STREAM AREA - FULL KHUNG RỘNG RÃI & TỐI ƯU KHOẢNG CÁCH */
+    .chat-container {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .msg-row {
+      display: flex;
+      width: 100%;
+      box-sizing: border-box;
+      margin: 1px 0;
+    }
+    .msg-row-user {
+      justify-content: flex-end;
+    }
+    .msg-row-agent {
+      justify-content: flex-start;
+    }
+    .msg-bubble {
+      font-size: 13px;
+      line-height: 1.45;
+      word-break: break-word;
+      box-sizing: border-box;
+    }
+    /* KHUNG NGƯỜI DÙNG: CỐ ĐỊNH CO VỪA KHÍT TỪNG CHỮ, MÀU CHỮ TRẮNG TINH */
+    .msg-user {
+      display: inline-block !important;
+      width: fit-content !important;
+      max-width: 80% !important;
+      min-width: 0 !important;
+      background: rgba(255, 255, 255, 0.08) !important;
+      color: #ffffff !important; /* Màu trắng theo yêu cầu của anh */
+      border: 1px solid rgba(255, 255, 255, 0.18) !important;
+      border-radius: 12px 12px 2px 12px !important;
+      padding: 6px 11px !important;
+      font-weight: 500 !important;
+      white-space: normal !important;
+      word-break: break-word !important;
+      box-sizing: border-box !important;
+    }
+    /* KHUNG AGENT: FULL KHUNG RỘNG 100%, MÀU CHỮ XANH LÁ HIỂN THỊ ĐẦY ĐỦ BÁO CÁO */
+    .msg-agent {
+      display: block !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+      background: rgba(8, 14, 12, 0.7);
+      color: #4ade80; /* Màu xanh lá cho Agent rep */
+      border: 1px solid rgba(74, 222, 128, 0.18);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .msg-agent h1, .msg-agent h2, .msg-agent h3, .msg-agent h4 {
+      color: #c8ff00;
+      font-size: 14.5px;
+      font-weight: 700;
+      margin: 8px 0 4px 0;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .msg-agent h3:first-child, .msg-agent h2:first-child {
+      margin-top: 0;
+    }
+    .msg-agent p {
+      margin: 3px 0 5px 0;
+      line-height: 1.45;
+    }
+    .msg-agent ul, .msg-agent ol {
+      margin: 3px 0 5px 16px;
+      padding: 0;
+    }
+    .msg-agent li {
+      margin: 2px 0;
+      line-height: 1.45;
+    }
+    .msg-agent b, .msg-agent strong {
+      color: #a3e635; /* Xanh volt nổi bật cho tiêu đề và số liệu */
+      font-weight: 600;
+    }
+    .msg-agent code {
+      background: #030608;
+      color: #ffb020;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 176, 32, 0.25);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+    .msg-agent pre {
+      background: #030608;
+      border: 1px solid rgba(74, 222, 128, 0.22);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      overflow-x: auto;
+      margin: 6px 0;
+      color: #86efac;
+    }
+    .msg-agent hr {
+      border: none;
+      border-top: 1px solid rgba(74, 222, 128, 0.15);
+      margin: 8px 0;
+    }
+    .msg-agent table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 6px 0;
+      font-size: 12px;
+    }
+    .msg-agent th, .msg-agent td {
+      border: 1px solid rgba(74, 222, 128, 0.2);
+      padding: 6px 8px;
+      text-align: left;
+    }
+    .msg-agent th {
+      background: rgba(74, 222, 128, 0.08);
+      color: #c8ff00;
+    }
+
+    /* INPUT BAR - CHỮ GÕ MÀU TRẮNG */
+    .input-bar {
+      flex-shrink: 0;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-subtle);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .chat-input {
+      flex: 1;
+      background: var(--bg-inset);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      padding: 11px 14px;
+      color: #ffffff; /* Chữ gõ văn bản màu trắng */
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .chat-input:focus {
+      border-color: rgba(255, 255, 255, 0.4);
+    }
+    .chat-input::placeholder {
+      color: var(--text-dim);
+    }
+    .btn-send {
+      background: var(--accent-lime);
+      border: none;
+      border-radius: 8px;
+      width: 42px;
+      height: 42px;
+      color: #000000;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+    .btn-send:hover {
+      background: var(--accent-lime-hover);
+    }
+    .btn-attach {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      width: 42px;
+      height: 42px;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+    .btn-attach:hover {
+      background: var(--bg-surface);
+      color: #ffffff;
+      border-color: var(--accent-lime);
+    }
+    .btn-attach.active {
+      background: rgba(45, 212, 191, 0.15);
+      border-color: #2dd4bf;
+      color: #2dd4bf;
+    }
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.05); }
+    }
+
+    /* DRAWER / SIDEBAR (SYNCED TREE) */
+    .drawer-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      display: none;
+    }
+    .drawer {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      width: 310px;
+      background: var(--bg-page);
+      border-right: 1px solid var(--border-subtle);
+      z-index: 210;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(-100%);
+      transition: transform 0.22s ease-out;
+    }
+    .drawer.open {
+      transform: translateX(0);
+    }
+    .drawer-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .drawer-header h2 {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .drawer-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+    }
+    .drawer-search {
+      margin-bottom: 12px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .drawer-search input {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 12px;
+      outline: none;
+      width: 100%;
+    }
+    .drawer-search input::placeholder {
+      color: var(--text-dim);
+    }
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin: 14px 6px 8px 6px;
+      letter-spacing: 0.5px;
+    }
+    .convo-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #cbd5e1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 3px;
+      transition: all 0.15s;
+      border: 1px solid transparent;
+    }
+    .convo-item:hover {
+      background: var(--bg-surface);
+      color: #ffffff;
+    }
+    .convo-item.active {
+      background: rgba(200, 255, 0, 0.08);
+      border: 1px solid rgba(200, 255, 0, 0.25);
+      border-left: 3px solid var(--accent-lime);
+      color: var(--accent-lime);
+      font-weight: 600;
+    }
+    .convo-meta {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+    .convo-item.active .convo-meta {
+      color: rgba(200, 255, 0, 0.7);
+    }
+    .folder-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .drawer-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--bg-surface);
+    }
+
+    /* PAIRING CONTAINER */
+    .pairing-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .pairing-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 380px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    }
+    .pin-input {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 8px;
+      text-align: center;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      color: var(--accent-lime);
+      padding: 12px;
+      width: 100%;
+      margin: 14px 0;
+      outline: none;
+    }
+    .pin-input:focus {
+      border-color: var(--accent-lime);
+    }
+    .btn-action {
+      background: var(--accent-lime);
+      color: #000000;
+      font-weight: 700;
+      border: none;
+      border-radius: 8px;
+      padding: 12px;
+      width: 100%;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-action:hover {
+      background: var(--accent-lime-hover);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP NAVIGATION BAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="btn-nav" onclick="toggleDrawer()" title="Mở danh mục Agent">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+      <div class="brand-logo" onclick="toggleDrawer()">
+        <!-- Neon Lime Logo Badge -->
+        <svg class="brand-icon" viewBox="0 0 24 24">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/>
+        </svg>
+        <span style="font-weight: 700; font-size: 15px; color: #fff; letter-spacing: -0.3px;">Antigravity</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="agent-selector-pill" onclick="toggleDrawer()" title="Bấm để đổi Agent">
+        <span id="topAgentTitle" style="font-weight: 700; font-size: 13px; color: var(--accent-lime); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">X 7 Acc</span>
+        <span style="font-size: 9px; color: var(--accent-lime); opacity: 0.85;">▼</span>
+        <span id="topAgentFolder" style="display: none;"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRAWER (SIDEBAR DANH MỤC) -->
+  <div class="drawer-overlay" id="drawerOverlay" onclick="toggleDrawer()"></div>
+  <div class="drawer" id="drawer">
+    <div class="drawer-header">
+      <h2>Danh Mục</h2>
+      <div style="display: flex; gap: 6px; align-items: center;">
+        <button class="btn-nav" onclick="toggleDrawer()">✕</button>
+      </div>
+    </div>
+    <div class="drawer-content">
+      <div id="drawerTree">
+        <!-- Synced dynamically from PC -->
+      </div>
+    </div>
+    <div class="drawer-footer">
+      <span id="footerUser" style="overflow: hidden; text-overflow: ellipsis; max-width: 190px; color: #4ade80; display: inline-flex; align-items: center; gap: 6px; font-weight: 500; font-size: 12px;">
+        <span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 6px rgba(74, 222, 128, 0.6);"></span>
+        Đã kết nối với PC
+      </span>
+      <button style="background: none; border: none; color: #ef4444; cursor: pointer; font-size: 12px;" onclick="disconnect()">Đổi PC</button>
+    </div>
+  </div>
+
+  <!-- VIEW 1: PAIRING VIEW -->
+  <div id="pairingView" class="pairing-container">
+    <div class="pairing-card">
+      <div style="width: 44px; height: 44px; background: rgba(200, 255, 0, 0.1); border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 14px; border: 1px solid rgba(200, 255, 0, 0.3);">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c8ff00" stroke-width="2">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+      <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 6px; color: #ffffff;">Ghép nối PC Antigravity</h2>
+      <p style="font-size: 13px; color: var(--text-muted); line-height: 1.45; margin-bottom: 20px;">
+        Chỉ khi bạn gửi đúng Email đang dùng trên điện thoại, màn hình PC mới sinh mã xác thực 6 chữ số.
+      </p>
+
+      <div id="stepEmail">
+        <label style="font-size: 12px; color: var(--text-muted); font-weight: 600; text-align: left; display: block; margin-bottom: 6px;">
+          Email Google của bạn:
+        </label>
+        <input type="email" id="inputEmail" class="chat-input" placeholder="your_email@example.com" style="width: 100%; margin-bottom: 14px;">
+        <button class="btn-action" onclick="sendPairingRequest()">Gửi yêu cầu tới PC</button>
+      </div>
+
+      <div id="stepCode" style="display: none; margin-top: 14px;">
+        <div style="font-size: 12px; color: var(--accent-lime); font-weight: 600; margin-bottom: 8px;">
+          ✓ Đã kết nối tới PC!
+        </div>
+        <p style="font-size: 12px; color: var(--text-muted);">
+          Nhập mã 6 chữ số đang hiển thị trên màn hình PC của bạn:
+        </p>
+        <input type="number" id="inputCode" class="pin-input" placeholder="000000" maxlength="6">
+        <button class="btn-action" onclick="verifyPairingCode()">Xác nhận ghép nối</button>
+      </div>
+
+      <div id="pairError" style="font-size: 12px; color: #ef4444; margin-top: 12px;"></div>
+    </div>
+  </div>
+
+  <!-- VIEW 2: CHAT CONSOLE VIEW -->
+  <div id="chatView" style="display: none; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;">
+    
+    <!-- MAIN CARD WRAPPER - TẬP TRUNG TOÀN BỘ KHÔNG GIAN CHO KHUNG CHAT -->
+    <div class="main-wrapper">
+      <div class="surface-card">
+        
+        <!-- CHAT MESSAGES (FULL MÀN HÌNH ĐỂ ĐỌC ĐƯỢC NHIỀU THÔNG TIN) -->
+        <div class="chat-container" id="chatMessages">
+          <!-- Dynamically populated from transcript.jsonl -->
+        </div>
+
+        <!-- INPUT BAR - RỘNG RÃI TỐI ĐA -->
+        <div class="input-bar">
+          <input type="text" id="promptInput" class="chat-input" placeholder="" onkeydown="if(event.key==='Enter') sendPrompt()">
+          <button class="btn-send" onclick="sendPrompt()" title="Gửi yêu cầu">
+            ➤
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const API_BASE = window.location.origin;
+    let sessionToken = localStorage.getItem('anti_session_token');
+    let userEmail = localStorage.getItem('anti_user_email') || '';
+    let currentConvoId = localStorage.getItem('anti_current_convo_id') || '824e5991-56df-4531-9b47-74d9661c70e0';
+    let cachedTreeData = null;
+
+    function toggleDrawer() {
+      const d = document.getElementById('drawer');
+      const o = document.getElementById('drawerOverlay');
+      if (d.classList.contains('open')) {
+        d.classList.remove('open');
+        o.style.display = 'none';
+      } else {
+        d.classList.add('open');
+        o.style.display = 'block';
+        loadConversationsTree();
+      }
+    }
+
+    async function checkAuth() {
+      if (sessionToken && userEmail) {
+        document.getElementById('pairingView').style.display = 'none';
+        document.getElementById('chatView').style.display = 'flex';
+        const footerUser = document.getElementById('footerUser');
+        if (footerUser) footerUser.innerHTML = `<span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 6px rgba(74, 222, 128, 0.6);"></span> Đã kết nối với PC`;
+        const navUserLabel = document.getElementById('navUserLabel');
+        if (navUserLabel) navUserLabel.innerText = userEmail.split('@')[0];
+        const avatarText = document.getElementById('avatarText');
+        if (avatarText) avatarText.innerText = userEmail.charAt(0).toUpperCase();
+
+        const savedTitle = localStorage.getItem('anti_current_convo_title');
+        const savedFolder = localStorage.getItem('anti_current_convo_folder');
+        if (savedTitle) document.getElementById('topAgentTitle').innerText = savedTitle;
+        if (savedFolder) document.getElementById('topAgentFolder').innerText = `Thư mục: ${savedFolder}`;
+
+        loadConversationsTree();
+        loadConversationChat(currentConvoId);
+        // Tự động đồng bộ cây thư mục & ghim từ PC mỗi 15 giây
+        setInterval(loadConversationsTree, 15000);
+      }
+    }
+
+    async function sendPairingRequest() {
+      const email = document.getElementById('inputEmail').value.trim();
+      if (!email || !email.includes('@')) {
+        document.getElementById('pairError').innerText = "Vui lòng nhập email hợp lệ!";
+        return;
+      }
+      userEmail = email;
+      document.getElementById('pairError').innerText = "Đang kết nối tới PC...";
+
+      try {
+        const res = await fetch(`${API_BASE}/api/remote/pairing/request-code`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: email,
+            device_name: navigator.userAgent.includes("Android") ? "Android Phone (5G)" : "Mobile Client"
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          document.getElementById('stepEmail').style.display = 'none';
+          document.getElementById('stepCode').style.display = 'block';
+          document.getElementById('pairError').innerText = "";
+        } else {
+          document.getElementById('pairError').innerText = data.error;
+        }
+      } catch (e) {
+        document.getElementById('pairError').innerText = "Lỗi mạng: " + e.message;
+      }
+    }
+
+    async function verifyPairingCode() {
+      const code = document.getElementById('inputCode').value.trim();
+      if (code.length < 6) {
+        document.getElementById('pairError').innerText = "Vui lòng nhập đủ 6 chữ số!";
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/api/remote/pairing/verify`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: userEmail,
+            code: code,
+            device_name: "Mobile 5G"
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          sessionToken = data.session_token;
+          localStorage.setItem('anti_session_token', sessionToken);
+          localStorage.setItem('anti_user_email', userEmail);
+          checkAuth();
+        } else {
+          document.getElementById('pairError').innerText = data.error;
+        }
+      } catch (e) {
+        document.getElementById('pairError').innerText = "Lỗi mạng: " + e.message;
+      }
+    }
+
+    async function loadConversationsTree() {
+      try {
+        const res = await fetch(`${API_BASE}/api/remote/conversations`);
+        const json = await res.json();
+        if (!json.success) return;
+        cachedTreeData = json.data;
+        renderDrawerTree(cachedTreeData);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderDrawerTree(tree, filterText = "") {
+      const container = document.getElementById('drawerTree');
+      let html = '';
+      const filter = filterText.toLowerCase();
+
+      // 1. PINNED
+      if (tree.pinned && tree.pinned.length > 0) {
+        const filteredPinned = tree.pinned.filter(item => item.title.toLowerCase().includes(filter));
+        if (filteredPinned.length > 0) {
+          html += `<div class="section-title">📌 Pinned Conversations</div>`;
+          filteredPinned.forEach(item => {
+            const active = item.id === currentConvoId ? 'active' : '';
+            html += `
+              <div class="convo-item ${active}" onclick="selectConversation('${item.id}', '${item.title}', '${item.folder}')">
+                <span style="font-size: 14px;">💬</span>
+                <div style="flex: 1; overflow: hidden;">
+                  <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.title}</div>
+                  <div class="convo-meta">${item.folder}</div>
+                </div>
+              </div>
+            `;
+          });
+        }
+      }
+
+      // 2. PROJECTS
+      if (tree.projects) {
+        html += `<div class="section-title">📁 Projects</div>`;
+        for (const [projName, convos] of Object.entries(tree.projects)) {
+          const filteredConvos = convos.filter(item => item.title.toLowerCase().includes(filter) || projName.toLowerCase().includes(filter));
+          if (filteredConvos.length > 0) {
+            html += `<div style="margin-bottom: 8px;">`;
+            html += `<div class="folder-label">📂 ${projName}</div>`;
+            filteredConvos.forEach(item => {
+              const active = item.id === currentConvoId ? 'active' : '';
+              html += `
+                <div class="convo-item ${active}" style="padding-left: 20px;" onclick="selectConversation('${item.id}', '${item.title}', '${projName}')">
+                  <span style="font-size: 12px; color: var(--text-dim);">↳</span>
+                  <div style="flex: 1; overflow: hidden;">
+                    <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.title}</div>
+                  </div>
+                </div>
+              `;
+            });
+            html += `</div>`;
+          }
+        }
+      }
+
+      container.innerHTML = html;
+    }
+
+    function filterDrawerAgents() {
+      const input = document.getElementById('drawerFilterInput');
+      const text = input ? input.value.trim() : "";
+      if (cachedTreeData) {
+        renderDrawerTree(cachedTreeData, text);
+      }
+    }
+
+    async function selectConversation(cid, title, folder) {
+      currentConvoId = cid;
+      localStorage.setItem('anti_current_convo_id', cid);
+      localStorage.setItem('anti_current_convo_title', title);
+      localStorage.setItem('anti_current_convo_folder', folder);
+      document.getElementById('topAgentTitle').innerText = title;
+      document.getElementById('topAgentFolder').innerText = `Thư mục: ${folder}`;
+      toggleDrawer();
+      loadConversationChat(cid);
+    }
+
+    let syncInterval = null;
+    let lastRenderedHash = "";
+    let stableUnchangedCount = 0;
+
+    function startHistoryAutoSync(cid) {
+      if (syncInterval) clearInterval(syncInterval);
+      stableUnchangedCount = 0;
+      let totalPolls = 0;
+
+      syncInterval = setInterval(async () => {
+        totalPolls++;
+        if (totalPolls > 30 || currentConvoId !== cid) {
+          clearInterval(syncInterval);
+          return;
+        }
+        await loadConversationChat(cid, true);
+      }, 2000);
+    }
+
+    function renderContent(type, raw) {
+      if (!raw) return "";
+      if (type === 'user') {
+        // Thoát HTML cho user text & chuẩn hóa ngắt dòng
+        const div = document.createElement('div');
+        div.textContent = raw.trim();
+        return div.innerHTML.replace(/\n/g, '<br>');
+      }
+      
+      // Xử lý Agent Markdown
+      let clean = raw;
+      
+      // Chuẩn hóa dấu sao Markdown: chuyển '* **' thành '* ' và '**' chuẩn
+      clean = clean.replace(/^\s*\*\s+\*\*/gm, '* **');
+      
+      // Xóa khoảng trắng thừa giữa các từ nếu có (giảm 2-3 space xuống 1 space trong câu văn)
+      clean = clean.split('\n').map(line => {
+        // Giữ lại thụt đầu dòng, rút gọn khoảng trắng trong thân câu
+        const indentMatch = line.match(/^(\s*)/);
+        const indent = indentMatch ? indentMatch[1] : '';
+        const body = line.slice(indent.length);
+        return indent + body.replace(/[ \t]{2,}/g, ' ');
+      }).join('\n');
+
+      if (typeof marked !== 'undefined' && marked.parse) {
+        try {
+          return marked.parse(clean, { breaks: true, gfm: true });
+        } catch (e) {
+          console.warn("Marked parse error:", e);
+        }
+      }
+
+      // Fallback nếu chưa tải được marked.js
+      return clean
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+        .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/^\s*\*\s+(.*$)/gim, '• $1')
+        .replace(/\n/g, '<br>');
+    }
+
+    async function loadConversationChat(cid, silent = false) {
+      const msgBox = document.getElementById('chatMessages');
+      if (!silent) {
+        msgBox.innerHTML = `<div style="text-align: center; color: var(--text-dim); font-size: 12px; margin: 30px;">Đang tải dữ liệu hội thoại Agent...</div>`;
+        lastRenderedHash = "";
+      }
+      try {
+        const res = await fetch(`${API_BASE}/api/remote/conversation/history?id=${cid}`);
+        const data = await res.json();
+        if (data.success && data.messages && data.messages.length > 0) {
+          const currentHash = JSON.stringify(data.messages);
+          // NẾU DỮ LIỆU KHÔNG THAY ĐỔI: TUYỆT ĐỐI KHÔNG RE-RENDER ĐỂ TRÁNH NHẤP NHÁY
+          if (currentHash === lastRenderedHash) {
+            stableUnchangedCount++;
+            // Nếu 2 lần liên tục không đổi và tin nhắn cuối đã là của Agent -> Dừng sync mượt mà
+            const lastMsg = data.messages[data.messages.length - 1];
+            if (stableUnchangedCount >= 2 && lastMsg && lastMsg.type === 'agent') {
+              if (syncInterval) clearInterval(syncInterval);
+            }
+            return;
+          }
+
+          // Cập nhật DOM 1 lần duy nhất khi có tin mới
+          lastRenderedHash = currentHash;
+          stableUnchangedCount = 0;
+
+          msgBox.innerHTML = data.messages.map(m => `<div class="msg-row msg-row-${m.type}"><div class="msg-bubble msg-${m.type}">${renderContent(m.type, m.content)}</div></div>`).join('');
+          msgBox.scrollTop = msgBox.scrollHeight;
+        } else if (!silent) {
+          msgBox.innerHTML = `<div class="msg-row msg-row-agent"><div class="msg-bubble msg-agent">Không gian làm việc đã sẵn sàng. Hãy gõ chỉ thị để AI phân tích và thực thi!</div></div>`;
+          lastRenderedHash = "";
+        }
+      } catch (e) {
+        if (!silent) msgBox.innerHTML = `<div class="msg-row msg-row-agent"><div class="msg-bubble msg-agent">Không thể tải lịch sử: ${e.message}</div></div>`;
+      }
+    }
+
+    function filterChatMessages() {
+      const q = document.getElementById('chatSearchInput').value.toLowerCase();
+      const bubbles = document.querySelectorAll('.msg-bubble');
+      bubbles.forEach(b => {
+        if (b.innerText.toLowerCase().includes(q)) {
+          b.style.display = 'block';
+        } else {
+          b.style.display = 'none';
+        }
+      });
+    }
+
+    async function sendPrompt() {
+      const input = document.getElementById('promptInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+
+      const msgBox = document.getElementById('chatMessages');
+      msgBox.innerHTML += `<div class="msg-row msg-row-user"><div class="msg-bubble msg-user">${renderContent('user', text)}</div></div>`;
+      msgBox.scrollTop = msgBox.scrollHeight;
+
+      // Loading bubble
+      const loadId = "load_" + Date.now();
+      msgBox.innerHTML += `<div class="msg-row msg-row-agent" id="${loadId}"><div class="msg-bubble msg-agent">⏳ AI đang tiếp nhận và thực thi trên PC...</div></div>`;
+      msgBox.scrollTop = msgBox.scrollHeight;
+
+      try {
+        const res = await fetch(`${API_BASE}/api/remote/agent/command`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            session_token: sessionToken,
+            conversation_id: currentConvoId,
+            prompt: text
+          })
+        });
+        const data = await res.json();
+        const loadElem = document.getElementById(loadId);
+        if (loadElem) {
+          if (data.success && data.reply) {
+            loadElem.innerHTML = `<div class="msg-bubble msg-agent">${renderContent('agent', data.reply)}</div>`;
+            // Kích hoạt tự động đồng bộ kết quả trực tiếp từ PC về màn hình điện thoại
+            startHistoryAutoSync(currentConvoId);
+          } else {
+            loadElem.innerHTML = `<div class="msg-bubble msg-agent" style="color: #ef4444;">❌ Lỗi: ${data.error || "Không thể thực thi lệnh"}</div>`;
+          }
+        }
+        msgBox.scrollTop = msgBox.scrollHeight;
+      } catch (e) {
+        const loadElem = document.getElementById(loadId);
+        if (loadElem) {
+          loadElem.innerHTML = `<div class="msg-bubble msg-agent" style="color: #ef4444;">❌ Lỗi mạng: ${e.message}</div>`;
+        }
+      }
+    }
+
+    function disconnect() {
+      if (confirm("Bạn có muốn đổi kết nối sang máy tính PC khác không?")) {
+        localStorage.clear();
+        if (window.AndroidBridge && window.AndroidBridge.resetConnection) {
+          window.AndroidBridge.resetConnection();
+        } else {
+          location.reload();
+        }
+      }
+    }
+
+    checkAuth();
+  </script>
+</body>
+</html>
