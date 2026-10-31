@@ -241,48 +241,7 @@ def append_to_transcript(convo_id: str, prompt: str, reply: str, user_email: str
     except Exception as e:
         print(f"[Append Transcript Error]: {e}")
 
-_cached_rpc = {
-    "port": None,
-    "csrf": None,
-    "last_checked": 0
-}
-
-def get_live_language_server_rpc():
-    """Tự động phát hiện port và CSRF token của language_server.exe đang chạy trên PC"""
-    global _cached_rpc
-    now = time.time()
-    if _cached_rpc["port"] and _cached_rpc["csrf"] and (now - _cached_rpc["last_checked"] < 15):
-        return _cached_rpc["port"], _cached_rpc["csrf"]
-
-    try:
-        cmd = 'Get-CimInstance Win32_Process -Filter "Name like \'%language_server%\'" | Select-Object ProcessId, CommandLine | ConvertTo-Json'
-        res = subprocess.check_output(['powershell', '-NoProfile', '-Command', cmd], text=True, timeout=8)
-        data = json.loads(res)
-        if isinstance(data, dict):
-            data = [data]
-        
-        for item in data:
-            pid = item.get('ProcessId')
-            cline = item.get('CommandLine') or ''
-            csrf_match = re.search(r'--csrf_token\s+([a-f0-9\-]+)', cline)
-            if not csrf_match:
-                continue
-            csrf = csrf_match.group(1)
-            
-            ns = subprocess.check_output(f'netstat -ano | findstr {pid}', shell=True, text=True)
-            for line in ns.splitlines():
-                parts = line.split()
-                if len(parts) >= 4 and parts[3] == 'LISTENING':
-                    addr = parts[1]
-                    port = addr.split(':')[-1]
-                    _cached_rpc["port"] = port
-                    _cached_rpc["csrf"] = csrf
-                    _cached_rpc["last_checked"] = now
-                    return port, csrf
-    except Exception as e:
-        print(f"[LanguageServer RPC Detect Error]: {e}")
-
-    return _cached_rpc.get("port", "55127"), _cached_rpc.get("csrf", "b43177f7-5e0d-4c60-a227-a15f79bdb7cf")
+from bridge.rpc_client import get_live_language_server_rpc  # noqa: E402 (dùng chung, tránh trùng lặp)
 
 def send_user_message_to_agent(cascade_id: str, prompt: str, media_path: str = None):
     """
@@ -396,7 +355,7 @@ def dispatch_command_to_agent(convo_id: str, prompt: str, user_email: str, image
             os.makedirs(upload_dir, exist_ok=True)
             ts = int(time.time() * 1000)
             ext = os.path.splitext(image_name)[1] if image_name else ".png"
-            if not ext:
+            if not ext or not re.fullmatch(r"\.[A-Za-z0-9]{1,8}", ext):
                 ext = ".png"
             filename = f"media_{ts}{ext}"
             saved_img_path = os.path.join(upload_dir, filename)

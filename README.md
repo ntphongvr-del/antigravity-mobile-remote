@@ -23,8 +23,7 @@
 - ⚡ **Direct Connect-RPC Execution:** Messages dispatched from mobile pipe straight into Antigravity's local Language Server on PC (`LanguageServerService/SendUserCascadeMessage`), waking up the agent instantly.
 - 📡 **Live Trajectory Streaming:** Real-time bidirectional streaming of agent thinking phases, tool calls, bash execution logs, and Markdown responses.
 - 📂 **Dynamic Workspace Auto-Sync:** Automatically scans and organizes PC project directories and active conversations into an intuitive mobile drawer.
-- 🛡️ **Hardened Tunnel Security (New in v1.2.0):** Strict loopback isolation (Host control panel blocked over public tunnels), cryptographically secure pairing codes (secrets), 5-attempt brute-force auto-lockout, 5-minute code expiration, restricted CORS (no wildcard *), and mandatory X-Session-Token authentication for all agent actions.
-- 🔒 **Private & Secure Transport:** TLS-encrypted transport via Cloudflare Quick Tunnels or local Wi-Fi, fortified with token-based session authentication and local-only PC host isolation.
+- 🔒 **Private by default:** No telemetry and no central server of our own. Traffic between the phone and Cloudflare is HTTPS, but it is **not end-to-end encrypted**: Cloudflare terminates TLS and can see the traffic passing through the Quick Tunnel. Local Wi-Fi mode (`--lan`) is plain HTTP.
 
 ---
 
@@ -43,24 +42,6 @@
                                                                              [ Antigravity Core Agent on PC ]
                                                                              (Code editing, terminal, tools)
 ```
-
----
-
-## 🛡️ Security Architecture & Hardening (v1.2.0)
-
-Version 1.2.0 introduces a comprehensive zero-trust security overhaul to ensure safe operation over public Cloudflare Quick Tunnels:
-
-| Threat Vector | Mitigation Strategy in v1.2.0 |
-| :--- | :--- |
-| **Unauthorized Host Access** | PC manager endpoints (/host, /api/remote/pc/pending-requests) strictly verify local PC loopback socket (127.0.0.1) and reject any requests containing Cloudflare tunnel headers (CF-Ray, CF-Connecting-IP). |
-| **Token Storage & Hashing** | Session tokens are never stored in plaintext on disk; only their SHA-256 digests are persisted, with a strict 30-day idle expiry policy. |
-| **Brute-Force & Rate Limiting** | Pairing codes are generated via secrets.randbelow (CSPRNG), expire after **5 minutes**, and are auto-purged after **5 failed attempts**. An IP rate limiter caps requests to **10 req/min**. |
-| **Payload Flooding** | Bridge server strictly caps incoming HTTP POST bodies to 10 MB, immediately rejecting oversized payloads with HTTP **413 Payload Too Large**. |
-| **Input Validation** | Strict regex validation enforced server-side for conversation_id (^[A-Za-z0-9_-]{1,128}$) and email addresses to stop path traversal and command injection. |
-| **Stored XSS Prevention** | All dynamic fields in PC host manager (email, device_name, prompt, 
-eply) are escaped before rendering; inline onclick handlers replaced with data-* event delegation. |
-| **Cross-Origin Attacks** | Wildcard * CORS has been removed. Only explicit localhost and active Cloudflare tunnel origins are accepted. |
-| **Automated Verification** | All security invariants are continuously validated via automated regression tests in [	est_security.py](test_security.py). |
 
 ---
 
@@ -154,3 +135,15 @@ antigravity-mobile-remote/
 ## 📄 License
 
 This project is licensed under the [MIT License](LICENSE) - feel free to use, modify, and contribute!
+
+
+## 🔐 Security
+
+- **Anyone who holds a valid session token can drive your Antigravity agent, and the agent can run terminal commands on your PC.** Treat paired devices like admin access.
+- The bridge listens on `127.0.0.1` only by default. `python start_bridge.py --lan` (or `AMR_LAN=1`) binds `0.0.0.0` for Wi-Fi use. Use it only on a trusted network, because it is plain HTTP.
+- The PC-only pages and APIs (`/host`, pending codes, device list, revoke, tunnel info) answer only to requests from `127.0.0.1`/`::1` that do not come through the Cloudflare tunnel.
+- Pairing codes are 6 random digits from `secrets`. They expire after 5 minutes and are destroyed after 5 wrong attempts. Pairing endpoints are rate-limited per IP.
+- Session tokens go in the `Authorization: Bearer` header and expire after 30 days of inactivity. Only a SHA-256 hash is stored in `data/remote_paired_devices.json`.
+- No CORS headers are sent. The web UI is same-origin with the bridge.
+- Request bodies are capped at 10 MB.
+- Revoke lost devices from the host page (`http://localhost:5678/host`). Run `python tests/test_security.py` after changes.

@@ -720,6 +720,19 @@
   <script>
     const API_BASE = window.location.origin;
     let sessionToken = localStorage.getItem('anti_session_token');
+    // Gửi session token qua header Authorization cho mọi API cần xác thực
+    function authHeaders(extra = {}) {
+      return Object.assign({ 'Authorization': 'Bearer ' + (sessionToken || '') }, extra);
+    }
+    function handleUnauthorized(res) {
+      if (res.status === 401) {
+        sessionToken = null;
+        localStorage.removeItem('anti_session_token');
+        location.reload();
+        return true;
+      }
+      return false;
+    }
     let userEmail = localStorage.getItem('anti_user_email') || '';
     let currentConvoId = localStorage.getItem('anti_current_convo_id') || '824e5991-56df-4531-9b47-74d9661c70e0';
     let cachedTreeData = null;
@@ -836,19 +849,8 @@
 
     async function loadConversationsTree() {
       try {
-        const res = await fetch(`${API_BASE}/api/remote/conversations`, {
-          headers: {
-            'X-Session-Token': sessionToken || ''
-          }
-        });
-        if (res.status === 401) {
-          localStorage.removeItem('anti_session_token');
-          sessionToken = "";
-          showScreen('pairScreen');
-          const pairErr = document.getElementById('pairError');
-          if (pairErr) pairErr.innerText = "Phiên làm việc đã hết hạn. Vui lòng kết nối lại!";
-          return;
-        }
+        const res = await fetch(`${API_BASE}/api/remote/conversations`, { headers: authHeaders() });
+        if (handleUnauthorized(res)) return;
         const json = await res.json();
         if (!json.success) return;
         cachedTreeData = json.data;
@@ -1001,17 +1003,8 @@
         lastRenderedHash = "";
       }
       try {
-        const res = await fetch(`${API_BASE}/api/remote/conversation/history?id=${cid}`, {
-          headers: {
-            'X-Session-Token': sessionToken || ''
-          }
-        });
-        if (res.status === 401) {
-          localStorage.removeItem('anti_session_token');
-          sessionToken = "";
-          showScreen('pairScreen');
-          return;
-        }
+        const res = await fetch(`${API_BASE}/api/remote/conversation/history?id=${encodeURIComponent(cid)}`, { headers: authHeaders() });
+        if (handleUnauthorized(res)) return;
         const data = await res.json();
         if (data.success && data.messages && data.messages.length > 0) {
           const currentHash = JSON.stringify(data.messages);
@@ -1071,24 +1064,12 @@
       try {
         const res = await fetch(`${API_BASE}/api/remote/agent/command`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Session-Token': sessionToken || ''
-          },
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
-            session_token: sessionToken,
             conversation_id: currentConvoId,
             prompt: text
           })
         });
-        if (res.status === 401) {
-          localStorage.removeItem('anti_session_token');
-          sessionToken = "";
-          showScreen('pairScreen');
-          const pairErr = document.getElementById('pairError');
-          if (pairErr) pairErr.innerText = "Phiên làm việc đã hết hạn. Vui lòng kết nối lại!";
-          return;
-        }
         const data = await res.json();
         const loadElem = document.getElementById(loadId);
         if (loadElem) {

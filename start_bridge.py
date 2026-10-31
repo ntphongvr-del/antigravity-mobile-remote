@@ -15,38 +15,38 @@ if CURR_DIR not in sys.path:
 
 from bridge.remote_routes import handle_remote_get, handle_remote_post, set_tunnel_url
 
-PORT = 5678
+PORT = int(os.environ.get("AMR_PORT", "5678"))
+# Mặc định chỉ lắng nghe 127.0.0.1 (cloudflared kết nối qua 127.0.0.1). Dùng --lan hoặc AMR_LAN=1 để mở ra Wi-Fi.
+LAN_MODE = ("--lan" in sys.argv) or os.environ.get("AMR_LAN", "").strip() in ("1", "true", "yes")
+BIND_HOST = "0.0.0.0" if LAN_MODE else "127.0.0.1"
+NO_TUNNEL = "--no-tunnel" in sys.argv
+
+MAX_BODY_BYTES = 10 * 1024 * 1024  # 10 MB (đủ cho ảnh base64)
+
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store",
+}
+
 
 class BridgeRequestHandler(BaseHTTPRequestHandler):
-    def _apply_cors_headers(self):
-        origin = self.headers.get("Origin", "")
-        if not origin:
-            return
-        # Security hardening: reject wildcard CORS. Only allow loopback, cloudflare tunnel, or native WebView
-        allowed = False
-        if origin.startswith("http://localhost:") or origin.startswith("http://127.0.0.1:"):
-            allowed = True
-        elif origin.endswith(".trycloudflare.com"):
-            allowed = True
-        elif origin == "null":
-            allowed = True
-
-        if allowed:
-            self.send_header("Access-Control-Allow-Origin", origin)
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Session-Token, Authorization")
-            self.send_header("Vary", "Origin")
+    def end_headers(self):
+        for k, v in SECURITY_HEADERS.items():
+            self.send_header(k, v)
+        super().end_headers()
 
     def respond_json(self, data, status=200):
+        payload = json.dumps(data, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
-        self._apply_cors_headers()
+        self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
-        self.wfile.write(json.dumps(data, ensure_ascii=False).encode("utf-8"))
+        self.wfile.write(payload)
 
     def do_OPTIONS(self):
-        self.send_response(200)
-        self._apply_cors_headers()
+        # Không bật CORS: UI được phục vụ cùng origin bởi chính bridge.
+        self.send_response(204)
         self.end_headers()
 
     def do_GET(self):
@@ -62,22 +62,19 @@ class BridgeRequestHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urlparse(self.path)
         path = parsed.path
-        MAX_BODY_SIZE = 10 * 1024 * 1024  # 10 MB
         try:
             content_len = int(self.headers.get("Content-Length", 0))
-        except (ValueError, TypeError):
-            content_len = 0
-
-        if content_len > MAX_BODY_SIZE:
-            self.respond_json({
-                "success": False,
-                "error": "Payload Too Large: Request body exceeds 10 MB limit."
-            }, status=413)
+        except ValueError:
+            content_len = -1
+        if content_len < 0 or content_len > MAX_BODY_BYTES:
+            self.close_connection = True
+            self.respond_json({"success": False, "error": "Request body quá lớn (tối đa 10 MB)"}, status=413)
             return
-
         body_bytes = self.rfile.read(content_len) if content_len > 0 else b"{}"
         try:
             body = json.loads(body_bytes.decode("utf-8"))
+            if not isinstance(body, dict):
+                body = {}
         except Exception:
             body = {}
         if handle_remote_post(self, path, body):
@@ -98,7 +95,10 @@ def run_tunnel():
 
     if not os.path.exists(cf_bin):
         print("\n[INFO] Không tìm thấy cloudflared.exe.")
-        print(f"👉 Bạn có thể truy cập qua mạng nội bộ Wifi: http://<IP_PC>:{PORT}/remote\n")
+        if BIND_HOST == "0.0.0.0":
+            print(f"👉 Bạn có thể truy cập qua mạng nội bộ Wifi: http://<IP_PC>:{PORT}/remote\n")
+        else:
+            print("👉 Muốn dùng qua Wi-Fi nội bộ, chạy lại với: python start_bridge.py --lan\n")
         return
 
     cmd = [cf_bin, "tunnel", "--url", f"http://127.0.0.1:{PORT}"]
@@ -154,11 +154,15 @@ def main():
     print(f"[*] Đang lắng nghe cục bộ tại cổng {PORT}...")
     print("=" * 72)
 
-    t = threading.Thread(target=run_tunnel, daemon=True)
-    t.start()
+    if LAN_MODE:
+        print("[!] CẢNH BÁO: --lan đang bật, bridge lắng nghe trên 0.0.0.0. Mọi máy trong cùng mạng Wi-Fi")
+        print("    đều truy cập được trang ghép nối (HTTP không mã hoá). Chỉ dùng trên mạng tin cậy.")
 
-    host = os.environ.get("BRIDGE_HOST", "127.0.0.1")
-    server = ThreadingHTTPServer((host, PORT), BridgeRequestHandler)
+    if not NO_TUNNEL:
+        t = threading.Thread(target=run_tunnel, daemon=True)
+        t.start()
+
+    server = ThreadingHTTPServer((BIND_HOST, PORT), BridgeRequestHandler)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
