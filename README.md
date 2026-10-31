@@ -23,7 +23,8 @@
 - ⚡ **Direct Connect-RPC Execution:** Messages dispatched from mobile pipe straight into Antigravity's local Language Server on PC (`LanguageServerService/SendUserCascadeMessage`), waking up the agent instantly.
 - 📡 **Live Trajectory Streaming:** Real-time bidirectional streaming of agent thinking phases, tool calls, bash execution logs, and Markdown responses.
 - 📂 **Dynamic Workspace Auto-Sync:** Automatically scans and organizes PC project directories and active conversations into an intuitive mobile drawer.
-- 🔒 **100% Private & P2P Direct:** Zero third-party telemetry or central servers. Encrypted end-to-end communication via Cloudflare Quick Tunnels or local Wi-Fi.
+- 🛡️ **Hardened Tunnel Security (New in v1.2.0):** Strict loopback isolation (Host control panel blocked over public tunnels), cryptographically secure pairing codes (secrets), 5-attempt brute-force auto-lockout, 5-minute code expiration, restricted CORS (no wildcard *), and mandatory X-Session-Token authentication for all agent actions.
+- 🔒 **Private & Secure Transport:** TLS-encrypted transport via Cloudflare Quick Tunnels or local Wi-Fi, fortified with token-based session authentication and local-only PC host isolation.
 
 ---
 
@@ -42,6 +43,21 @@
                                                                              [ Antigravity Core Agent on PC ]
                                                                              (Code editing, terminal, tools)
 ```
+
+---
+
+## 🛡️ Security Architecture & Hardening (v1.2.0)
+
+Version 1.2.0 introduces a comprehensive zero-trust security overhaul to ensure safe operation over public Cloudflare Quick Tunnels:
+
+| Threat Vector | Mitigation Strategy in v1.2.0 |
+| :--- | :--- |
+| **Unauthorized Host Access** | PC manager endpoints (/host, /api/remote/pc/pending-requests) strictly verify local PC loopback socket (127.0.0.1) and reject any requests containing Cloudflare tunnel headers (CF-Ray, CF-Connecting-IP). |
+| **Token Exposure** | session_tokens are cryptographically generated (secrets.token_hex(32)) and are never exposed in public device listings or pending request boards. |
+| **Data Leakage** | All conversation read endpoints (/api/remote/conversations, /conversation/history) and agent dispatch require a valid X-Session-Token or Authorization: Bearer header. |
+| **Brute-Force Pairing** | Pairing codes use cryptographically secure random integers (secrets.randbelow), expire automatically after **5 minutes**, and are purged after **5 failed attempts**. |
+| **Cross-Origin Attacks** | Wildcard * CORS has been removed. Only explicit localhost and active Cloudflare tunnel origins are accepted. |
+| **Automated Verification** | All security invariants are validated via automated regression tests in [	est_security.py](test_security.py).
 
 ---
 

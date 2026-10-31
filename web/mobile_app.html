@@ -836,7 +836,19 @@
 
     async function loadConversationsTree() {
       try {
-        const res = await fetch(`${API_BASE}/api/remote/conversations`);
+        const res = await fetch(`${API_BASE}/api/remote/conversations`, {
+          headers: {
+            'X-Session-Token': sessionToken || ''
+          }
+        });
+        if (res.status === 401) {
+          localStorage.removeItem('anti_session_token');
+          sessionToken = "";
+          showScreen('pairScreen');
+          const pairErr = document.getElementById('pairError');
+          if (pairErr) pairErr.innerText = "Phiên làm việc đã hết hạn. Vui lòng kết nối lại!";
+          return;
+        }
         const json = await res.json();
         if (!json.success) return;
         cachedTreeData = json.data;
@@ -989,7 +1001,17 @@
         lastRenderedHash = "";
       }
       try {
-        const res = await fetch(`${API_BASE}/api/remote/conversation/history?id=${cid}`);
+        const res = await fetch(`${API_BASE}/api/remote/conversation/history?id=${cid}`, {
+          headers: {
+            'X-Session-Token': sessionToken || ''
+          }
+        });
+        if (res.status === 401) {
+          localStorage.removeItem('anti_session_token');
+          sessionToken = "";
+          showScreen('pairScreen');
+          return;
+        }
         const data = await res.json();
         if (data.success && data.messages && data.messages.length > 0) {
           const currentHash = JSON.stringify(data.messages);
@@ -1049,13 +1071,24 @@
       try {
         const res = await fetch(`${API_BASE}/api/remote/agent/command`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Session-Token': sessionToken || ''
+          },
           body: JSON.stringify({
             session_token: sessionToken,
             conversation_id: currentConvoId,
             prompt: text
           })
         });
+        if (res.status === 401) {
+          localStorage.removeItem('anti_session_token');
+          sessionToken = "";
+          showScreen('pairScreen');
+          const pairErr = document.getElementById('pairError');
+          if (pairErr) pairErr.innerText = "Phiên làm việc đã hết hạn. Vui lòng kết nối lại!";
+          return;
+        }
         const data = await res.json();
         const loadElem = document.getElementById(loadId);
         if (loadElem) {

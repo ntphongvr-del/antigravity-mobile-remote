@@ -21,13 +21,66 @@ def set_tunnel_url(url: str):
     CURRENT_TUNNEL_STATE["tunnel_url"] = url
     CURRENT_TUNNEL_STATE["remote_url"] = f"{url.rstrip('/')}/remote"
 
+def is_local_request(handler):
+    """
+    Xác minh request có thực sự bắt nguồn từ máy tính PC cục bộ (Localhost) hay không.
+    Ngăn chặn tuyệt đối việc kẻ tấn công gọi các endpoint quản trị (/host, pending-requests, revoke) qua Cloudflare Tunnel!
+    """
+    # 1. Kiểm tra IP socket kết nối trực tiếp
+    client_ip = handler.client_address[0] if hasattr(handler, "client_address") and handler.client_address else ""
+    is_loopback = client_ip in ["127.0.0.1", "::1", "localhost"]
+
+    # 2. Kiểm tra các header do Cloudflare Tunnel chèn vào (Nếu có header này nghĩa là request đi từ ngoài Internet vào!)
+    cf_ray = handler.headers.get("CF-Ray") or handler.headers.get("cf-ray")
+    cf_connecting_ip = handler.headers.get("CF-Connecting-IP") or handler.headers.get("cf-connecting-ip")
+    x_forwarded_for = handler.headers.get("X-Forwarded-For") or handler.headers.get("x-forwarded-for")
+
+    if cf_ray or cf_connecting_ip or (x_forwarded_for and not is_loopback):
+        return False
+
+    return is_loopback
+
+def extract_session_token(handler):
+    """
+    Trích xuất session token ưu tiên từ Header 'X-Session-Token' hoặc 'Authorization: Bearer <token>'
+    """
+    token = handler.headers.get("X-Session-Token") or handler.headers.get("x-session-token")
+    if token:
+        return token.strip()
+    auth_header = handler.headers.get("Authorization") or handler.headers.get("authorization")
+    if auth_header and auth_header.lower().startswith("bearer "):
+        return auth_header[7:].strip()
+    return ""
+
 def handle_remote_get(handler, path):
     """Xử lý các request GET cho Remote Host"""
     parsed = urlparse(path)
     base_path = parsed.path
     qs = parse_qs(parsed.query)
 
-    if base_path in ["/api/remote/tunnel/info", "/api/remote/tunnel"]:
+    # 1. PC-ONLY ENDPOINTS (Chỉ máy PC localhost mới được xem, chặn 100% qua Tunnel)
+    if base_path in ["/api/remote/pc/pending-requests", "/api/remote/pairing/pending"]:
+        if not is_local_request(handler):
+            handler.respond_json({
+                "success": False,
+                "error": "Access Denied: Endpoint này chỉ cho phép truy cập trực tiếp từ máy PC cục bộ."
+            }, status=403)
+            return True
+
+        requests_list = pairing_manager.get_pc_pending_codes()
+        safe_connected = pairing_manager.get_connected_devices_public()
+        handler.respond_json({
+            "success": True,
+            "pending_requests": requests_list,
+            "connected_devices": safe_connected,
+            "paired_devices": safe_connected
+        })
+        return True
+
+    elif base_path in ["/api/remote/tunnel/info", "/api/remote/tunnel"]:
+        if not is_local_request(handler):
+            handler.respond_json({"success": False, "error": "Forbidden"}, status=403)
+            return True
         handler.respond_json({
             "success": True,
             "tunnel_url": CURRENT_TUNNEL_STATE["tunnel_url"],
@@ -35,20 +88,36 @@ def handle_remote_get(handler, path):
         })
         return True
 
-    elif base_path in ["/api/remote/pc/pending-requests", "/api/remote/pairing/pending"]:
-        # Endpoint dành cho PC: Xem mã code của các email đang yêu cầu
-        requests_list = pairing_manager.get_pc_pending_codes()
-        connected = list(pairing_manager.devices.values())
-        handler.respond_json({
-            "success": True,
-            "pending_requests": requests_list,
-            "connected_devices": connected,
-            "paired_devices": connected
-        })
-        return True
+    elif base_path == "/host" or base_path == "/host/":
+        # Giao diện Host Manager hiển thị mã ghép nối - CHỈ CHO PHÉP MÁY PC XEM!
+        if not is_local_request(handler):
+            handler.send_response(403)
+            handler.send_header("Content-Type", "text/html; charset=utf-8")
+            handler.end_headers()
+            handler.wfile.write(b"<h1>403 Forbidden: Host Manager is only accessible from local PC desktop.</h1>")
+            return True
 
+        host_html = os.path.join(WEB_DIR, "host_manager.html")
+        if not os.path.exists(host_html):
+            host_html = os.path.join(os.path.dirname(__file__), "host_manager.html")
+        if os.path.exists(host_html):
+            handler.send_response(200)
+            handler.send_header("Content-Type", "text/html; charset=utf-8")
+            handler.end_headers()
+            with open(host_html, "rb") as f:
+                handler.wfile.write(f.read())
+            return True
+
+    # 2. AUTHENTICATED ENDPOINTS (Bắt buộc phải có Session Token hợp lệ trong Header)
     elif base_path == "/api/remote/conversations":
-        # Đồng bộ danh sách thư mục & Agent từ Antigravity PC
+        token = extract_session_token(handler) or qs.get("token", [""])[0]
+        if not pairing_manager.validate_session(token):
+            handler.respond_json({
+                "success": False,
+                "error": "Unauthorized: Yêu cầu session_token hợp lệ để xem danh sách cuộc trò chuyện!"
+            }, status=401)
+            return True
+
         tree = get_synced_antigravity_tree()
         handler.respond_json({
             "success": True,
@@ -57,6 +126,14 @@ def handle_remote_get(handler, path):
         return True
 
     elif base_path == "/api/remote/conversation/history":
+        token = extract_session_token(handler) or qs.get("token", [""])[0]
+        if not pairing_manager.validate_session(token):
+            handler.respond_json({
+                "success": False,
+                "error": "Unauthorized: Yêu cầu session_token hợp lệ để đọc lịch sử hội thoại!"
+            }, status=401)
+            return True
+
         cid = qs.get("id", [""])[0]
         if not cid:
             handler.respond_json({"success": False, "error": "Thiếu conversation_id"})
@@ -70,6 +147,12 @@ def handle_remote_get(handler, path):
         return True
 
     elif base_path == "/api/remote/commands/logs":
+        # Chỉ máy PC hoặc thiết bị đã xác thực mới xem được nhật ký lệnh
+        token = extract_session_token(handler)
+        if not is_local_request(handler) and not pairing_manager.validate_session(token):
+            handler.respond_json({"success": False, "error": "Unauthorized"}, status=401)
+            return True
+
         app_data = os.path.join(os.environ.get("USERPROFILE", os.path.expanduser("~")), ".gemini", "antigravity")
         log_file = os.path.join(app_data, "remote_dispatched_commands.json")
         logs = []
@@ -82,6 +165,7 @@ def handle_remote_get(handler, path):
         handler.respond_json({"success": True, "logs": logs[:20]})
         return True
 
+    # 3. PUBLIC ASSETS & MOBILE SHELL
     elif base_path in ["/download/apk", "/download/apk/", "/Antigravity_Remote.apk"]:
         apk_path = os.path.join(ANDROID_DIR, "Antigravity_Remote.apk")
         if not os.path.exists(apk_path):
@@ -97,7 +181,6 @@ def handle_remote_get(handler, path):
             return True
 
     elif base_path == "/remote" or base_path == "/remote/":
-        # Giao diện App điện thoại
         html_file = os.path.join(WEB_DIR, "mobile_app.html")
         if not os.path.exists(html_file):
             html_file = os.path.join(os.path.dirname(__file__), "mobile_app.html")
@@ -121,25 +204,12 @@ def handle_remote_get(handler, path):
                 handler.wfile.write(f.read())
             return True
 
-    elif base_path == "/host" or base_path == "/host/":
-        # Giao diện quản lý hiển thị Mã Ghép Nối trên màn hình PC của bạn
-        host_html = os.path.join(WEB_DIR, "host_manager.html")
-        if not os.path.exists(host_html):
-            host_html = os.path.join(os.path.dirname(__file__), "host_manager.html")
-        if os.path.exists(host_html):
-            handler.send_response(200)
-            handler.send_header("Content-Type", "text/html; charset=utf-8")
-            handler.end_headers()
-            with open(host_html, "rb") as f:
-                handler.wfile.write(f.read())
-            return True
-
     return False
 
 def handle_remote_post(handler, path, body):
     """Xử lý các request POST cho Remote Host"""
+    # 1. PUBLIC PAIRING HANDSHAKE (Rate-limited & Secrets secured)
     if path == "/api/remote/pairing/request-code":
-        # BƯỚC 1: Điện thoại gửi email lên PC
         email = body.get("email", "")
         dev_name = body.get("device_name", "")
         id_token = body.get("id_token", "")
@@ -148,7 +218,6 @@ def handle_remote_post(handler, path, body):
         return True
 
     elif path == "/api/remote/pairing/verify":
-        # BƯỚC 2: Điện thoại gửi mã code nhìn thấy trên PC
         email = body.get("email", "")
         code = body.get("code", "")
         dev_name = body.get("device_name", "")
@@ -156,9 +225,9 @@ def handle_remote_post(handler, path, body):
         handler.respond_json(res)
         return True
 
+    # 2. DISPATCH COMMAND (Cần Session Token trong Header hoặc Body)
     elif path == "/api/remote/agent/command":
-        # Ra lệnh trực tiếp cho một con Agent cụ thể
-        token = body.get("session_token", "")
+        token = extract_session_token(handler) or body.get("session_token", "")
         cid = body.get("conversation_id", "")
         prompt = body.get("prompt", "")
         image_base64 = body.get("image_base64", "")
@@ -169,7 +238,7 @@ def handle_remote_post(handler, path, body):
             handler.respond_json({
                 "success": False,
                 "error": "Thiết bị chưa được ghép nối hoặc phiên đã hết hạn. Vui lòng kết nối lại!"
-            })
+            }, status=401)
             return True
 
         if not cid or (not prompt and not image_base64):
@@ -180,8 +249,18 @@ def handle_remote_post(handler, path, body):
         handler.respond_json(res)
         return True
 
-    elif path == "/api/remote/pc/revoke":
-        token = body.get("session_token", "")
+    # 3. REVOKE DEVICE
+    elif path in ["/api/remote/pc/revoke", "/api/remote/device/revoke"]:
+        # Nếu hủy từ PC localhost theo email:
+        if is_local_request(handler):
+            email = body.get("email", "")
+            if email:
+                ok = pairing_manager.revoke_device_by_email(email)
+                handler.respond_json({"success": ok, "message": f"Đã hủy quyền thiết bị {email}"})
+                return True
+
+        # Nếu thiết bị tự hủy phiên của chính nó:
+        token = extract_session_token(handler) or body.get("session_token", "")
         ok = pairing_manager.revoke_device(token)
         handler.respond_json({"success": ok, "message": "Đã ngắt kết nối thiết bị"})
         return True

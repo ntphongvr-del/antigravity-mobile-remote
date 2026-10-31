@@ -18,20 +18,35 @@ from bridge.remote_routes import handle_remote_get, handle_remote_post, set_tunn
 PORT = 5678
 
 class BridgeRequestHandler(BaseHTTPRequestHandler):
+    def _apply_cors_headers(self):
+        origin = self.headers.get("Origin", "")
+        if not origin:
+            return
+        # Security hardening: reject wildcard CORS. Only allow loopback, cloudflare tunnel, or native WebView
+        allowed = False
+        if origin.startswith("http://localhost:") or origin.startswith("http://127.0.0.1:"):
+            allowed = True
+        elif origin.endswith(".trycloudflare.com"):
+            allowed = True
+        elif origin == "null":
+            allowed = True
+
+        if allowed:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Session-Token, Authorization")
+            self.send_header("Vary", "Origin")
+
     def respond_json(self, data, status=200):
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "*")
+        self._apply_cors_headers()
         self.end_headers()
         self.wfile.write(json.dumps(data, ensure_ascii=False).encode("utf-8"))
 
     def do_OPTIONS(self):
         self.send_response(200)
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "*")
+        self._apply_cors_headers()
         self.end_headers()
 
     def do_GET(self):
@@ -130,7 +145,8 @@ def main():
     t = threading.Thread(target=run_tunnel, daemon=True)
     t.start()
 
-    server = ThreadingHTTPServer(("0.0.0.0", PORT), BridgeRequestHandler)
+    host = os.environ.get("BRIDGE_HOST", "127.0.0.1")
+    server = ThreadingHTTPServer((host, PORT), BridgeRequestHandler)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
