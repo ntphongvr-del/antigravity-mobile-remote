@@ -374,5 +374,31 @@ class TestV130HttpBridge(unittest.TestCase):
         self.assertIn("&quot;Quoted&quot;", escaped)
         self.assertIn("&#x27;Testing&#x27;", escaped)
 
+    def test_amr_search_roots_and_no_hardcoded_paths(self):
+        """Test AMR_SEARCH_ROOTS reading and ensure no forbidden hardcoded strings in code."""
+        sync_path = os.path.join(ROOT, "bridge", "antigravity_sync.py")
+        with open(sync_path, "r", encoding="utf-8") as f:
+            sync_code = f.read()
+
+        # Check that AMR_SEARCH_ROOTS is read
+        self.assertIn('os.environ.get("AMR_SEARCH_ROOTS")', sync_code)
+        # Check that r"D:\Bot" is NOT hardcoded
+        self.assertNotIn(r'r"D:\Bot"', sync_code)
+        self.assertNotIn(r'"D:\Bot"', sync_code)
+
+        # Grep repo for forbidden sensitive patterns
+        forbidden = ['D:\\' + 'Bot', 'Air' + 'drop', 'app.' + 'keystore', 'push_to_' + 'github', 'antigravity' + '123']
+        for root, dirs, files in os.walk(ROOT):
+            if '.git' in root.split(os.sep):
+                continue
+            for f in files:
+                if f.endswith(('.zip', '.patch', '.apk', '.idsig', '.png', '.jpg', '.pyc')) or f == 'test_v130.py':
+                    continue
+                file_path = os.path.join(root, f)
+                with open(file_path, 'r', encoding='utf-8', errors='ignore') as fp:
+                    for line in fp:
+                        for pat in forbidden:
+                            self.assertNotIn(pat.lower(), line.lower(), f"Forbidden pattern {pat} in {file_path}")
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
