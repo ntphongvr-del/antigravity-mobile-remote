@@ -849,10 +849,10 @@
         ⏹ Dừng
       </button>
       <div class="nav-tabs">
-        <button id="tabChatBtn" class="tab-btn active" onclick="switchTab('chat')">💬 Chat</button>
         <button id="tabPendingBtn" class="tab-btn" onclick="switchTab('pending')">
           ⚡ Cần duyệt <span id="pendingBadge" class="badge" style="display: none;">0</span>
         </button>
+        <button id="tabChatBtn" class="tab-btn active" onclick="switchTab('chat')">💬 Chat</button>
       </div>
       <div class="agent-selector-pill" onclick="toggleDrawer()" title="Bấm để đổi Agent">
         <span id="topAgentTitle" style="font-weight: 700; font-size: 13px; color: var(--accent-lime); max-width: 95px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Agent</span>
@@ -869,7 +869,7 @@
       <div id="toastSummary" style="font-size: 11.5px; color: #cbd5e1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></div>
     </div>
     <div style="display: flex; gap: 6px; align-items: center;">
-      <button onclick="viewPendingFromToast()" style="background: var(--accent-lime); color: #000; border: none; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 5px; cursor: pointer;">Xem</button>
+      <button id="toastActionBtn" onclick="handleToastAction()" style="background: var(--accent-lime); color: #000; border: none; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 5px; cursor: pointer;">Xem</button>
       <button onclick="dismissToast()" style="background: none; border: none; color: #888; font-size: 14px; cursor: pointer;">✕</button>
     </div>
   </div>
@@ -1611,8 +1611,11 @@
       }
     }
 
+    let currentToastEvent = null;
+
     function onAgentEventReceived(ev) {
-      showToast(ev.title || "Thông báo từ Agent", ev.summary || ev.command || "");
+      currentToastEvent = ev;
+      showToast(ev.title || "Thông báo từ Agent", ev.summary || ev.command || "", ev);
       if (ev.type === 'approval_needed') {
         loadPendingApprovals();
       }
@@ -1620,11 +1623,22 @@
     }
 
     let toastTimer = null;
-    function showToast(title, summary) {
+    function showToast(title, summary, ev = null) {
+      currentToastEvent = ev;
       const b = document.getElementById('toastBanner');
       if (!b) return;
       document.getElementById('toastTitle').innerText = title;
       document.getElementById('toastSummary').innerText = summary;
+
+      const actBtn = document.getElementById('toastActionBtn');
+      if (actBtn) {
+        if (ev && ev.type === 'approval_needed') {
+          actBtn.innerText = "Duyệt";
+        } else {
+          actBtn.innerText = "Xem Chat";
+        }
+      }
+
       b.style.display = 'flex';
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
@@ -1637,9 +1651,26 @@
       if (b) b.style.display = 'none';
     }
 
-    function viewPendingFromToast() {
+    function handleToastAction() {
       dismissToast();
-      switchTab('pending');
+      if (currentToastEvent && currentToastEvent.type === 'approval_needed') {
+        switchTab('pending');
+      } else {
+        switchTab('chat');
+        if (currentToastEvent && currentToastEvent.conversation_id && currentToastEvent.conversation_id !== currentConversationId) {
+          selectConversation(currentToastEvent.conversation_id);
+        } else {
+          loadCurrentConversation();
+        }
+        setTimeout(() => {
+          const stream = document.getElementById('chatStream');
+          if (stream) stream.scrollTop = stream.scrollHeight;
+        }, 150);
+      }
+    }
+
+    function viewPendingFromToast() {
+      handleToastAction();
     }
 
     function disconnect() {
