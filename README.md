@@ -1,155 +1,128 @@
 # 🌌 Antigravity Mobile Remote (Ultra-Lightweight)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python: 3.10+](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://www.python.org/)
-[![APK Size](https://img.shields.io/badge/APK_Size-~41_KB-brightgreen.svg)]()
-[![Zero Config](https://img.shields.io/badge/Setup-Zero_Config-orange.svg)]()
-[![Connect-RPC](https://img.shields.io/badge/Protocol-Connect--RPC-purple.svg)]()
+[![Release](https://img.shields.io/github/v/release/ntphongvr-del/antigravity-mobile-remote?color=blue)](https://github.com/ntphongvr-del/antigravity-mobile-remote/releases)
+[![Build & Test](https://github.com/ntphongvr-del/antigravity-mobile-remote/actions/workflows/test.yml/badge.svg)](https://github.com/ntphongvr-del/antigravity-mobile-remote/actions/workflows/test.yml)
+[![APK Size](https://img.shields.io/badge/APK_Size-~49_KB-brightgreen.svg)]()
+[![Zero Config](https://img.shields.io/badge/Windows-One--Click_Exe-orange.svg)]()
 
 > **The ultra-lightweight, zero-setup mobile companion & remote controller for Google Antigravity IDE.**  
-> Monitor, stream thinking logs, and trigger agent executions directly from your phone over 4G/5G.
+> Monitor, stream thinking logs, review/approve commands, and trigger agent executions directly from your phone over 4G/5G.
 
+[🇻🇳 Xem bản tiếng Việt tại đây (README.vi.md)](README.vi.md)
+
+---
+
+## 📸 Demo Preview
+
+<!-- Placeholder for Demo GIF / Screenshots -->
 <p align="center">
   <img src="screenshot.png" width="820" alt="Antigravity Mobile Remote UI Preview" />
 </p>
 
 ---
 
+## ⚡ 3-Step Quick Start (Windows)
+
+No Python, Git, or complex configurations required for regular users!
+
+1. **Download & Run `AntigravityRemote.exe`**:
+   - Download the latest standalone [`AntigravityRemote.exe`](https://github.com/ntphongvr-del/antigravity-mobile-remote/releases) from GitHub Releases.
+   - Run the executable. On first launch, it automatically downloads and verifies Cloudflare tunnel binaries into `%LOCALAPPDATA%\AntigravityRemote\`.
+2. **Scan QR Code**:
+   - The console terminal will display a live pairing QR code, your Cloudflare tunnel URL, and a link to your local Host Manager (`http://localhost:5678/host`).
+   - Scan the QR code with your phone camera (iOS Safari or Android Chrome) or open the tunnel URL directly.
+3. **Approve & Pair**:
+   - When entering your email from your phone, check your PC screen (or the Host Manager window) for the 6-digit confirmation code.
+   - Enter the code on your phone once to pair securely. You're connected!
+
+---
+
+## 📋 Requirements
+
+- **PC Operating System:** Windows 10 / 11 (64-bit) or Linux/macOS (via Python source).
+- **IDE:** Google Antigravity IDE running on PC.
+- **Mobile Device:**
+  - **Android:** Android 8.0+ (via ultra-lightweight Native APK `~49 KB` or Chrome).
+  - **iOS:** iOS 14+ (Safari PWA with "Add to Home Screen").
+- **Network:** Internet access for phone and PC (no port forwarding or static IP required; powered by Cloudflare Quick Tunnels).
+
+---
+
 ## ✨ Key Features
 
-- 🔔 **Notify & Approve from Phone (New in v1.3.0):** User gives a task from the phone, locks the screen, and gets a phone notification when (a) the agent finishes a turn, (b) the agent is waiting for user approval (command, file diff), or (c) the agent errors. From the notification/app, users can Approve, Reject, or Stop running cascades with strict safeguards for destructive commands.
-- 📷 **Instant QR Code Pairing (New in v1.1):** Auto-renders an ASCII QR code in your PC terminal and a live dynamic QR in the Host Manager (`/host`). Just scan with your phone camera to pair immediately—zero typing required even when tunnel URLs rotate!
-- 📱 **Native Android APK (~41 KB):** Microscopic footprint, instant launch, zero battery drain. Features built-in server URL persistence and seamless server switching.
-- 🌐 **Cross-Platform PWA:** Works out-of-the-box on iOS (Safari) and Android (Chrome) without installation. Supports "Add to Home Screen" for a full-screen standalone experience.
-- ⚡ **Direct Connect-RPC Execution:** Messages dispatched from mobile pipe straight into Antigravity's local Language Server on PC (`LanguageServerService/SendUserCascadeMessage`), waking up the agent instantly.
-- 📡 **Live Trajectory Streaming:** Real-time bidirectional streaming of agent thinking phases, tool calls, bash execution logs, and Markdown responses.
-- 📂 **Dynamic Workspace Auto-Sync:** Automatically scans and organizes PC project directories and active conversations into an intuitive mobile drawer.
-- 🔒 **Private by default:** No telemetry and no central server of our own. Traffic between the phone and Cloudflare is HTTPS, but it is **not end-to-end encrypted**: Cloudflare terminates TLS and can see the traffic passing through the Quick Tunnel. Local Wi-Fi mode (`--lan`) is plain HTTP.
+- 🚀 **One-Click Windows Portable Exe:** Packaged as a single standalone `AntigravityRemote.exe`. Runs everywhere without installing Python or dependencies.
+- 🔔 **Notify & Approve from Phone:** Lock your screen while the agent works. Get push-like notifications when cascades finish or request approvals (terminal commands, file changes). Approve, reject, or emergency-stop directly from your mobile lock screen / browser.
+- 🛡️ **Strict Safeguards for Destructive Actions:** Destructive operations (`rm -rf`, `git reset --hard`, `del /f`, format commands) require explicit two-step user confirmation before execution.
+- 📷 **Instant QR Code Pairing:** Dynamic QR code generation in both CLI terminal and Web Host Manager.
+- 📱 **Microscopic Native APK (~49 KB):** Instant start, zero battery drain, hardware accelerated WebView wrapper.
+- 🌐 **Cross-Platform PWA:** Full standalone app experience on iPhone Safari and Android browsers without installation.
+- ⚡ **Direct Connect-RPC Execution:** Messages dispatched from mobile pipe straight into Antigravity's Language Server on PC (`LanguageServerService/SendUserCascadeMessage`), waking up the agent instantly.
+- 🔒 **Private & Isolated:** Data stays in `%LOCALAPPDATA%\AntigravityRemote\data`. Administrative actions (`/host`, startup toggle, code generation, revocation) are strictly bound to local loopback (`127.0.0.1`).
 
 ---
 
-## 🏛️ System Architecture
+## 🛠️ For Developers & Building from Source
 
-```
-+-----------------------------------+        Cloudflare Secure Tunnel        +-----------------------------------+
-|       📱 Mobile Device (5G/WiFi)   | <===================================> |          💻 Host PC / Laptop      |
-|                                   |                                       |                                   |
-|  - Native APK (WebView Wrapper)   |                                       |  - start_bridge.py (Port 5678)    |
-|  - Standalone PWA (Dark Cyber UI) |                                       |  - Connect-RPC Client             |
-|  - Realtime Chat & Task Stream    |                                       |  - Antigravity Language Server    |
-+-----------------------------------+                                       +-----------------------------------+
-                                                                                               |
-                                                                                               v
-                                                                             [ Antigravity Core Agent on PC ]
-                                                                             (Code editing, terminal, tools)
+### Running via Python
+If you prefer running directly with Python:
+```bash
+git clone https://github.com/ntphongvr-del/antigravity-mobile-remote.git
+cd antigravity-mobile-remote
+pip install -r requirements.txt
+python start_bridge.py
 ```
 
----
+### Building `AntigravityRemote.exe` locally
+```bash
+pip install pyinstaller
+python -m PyInstaller --onefile --clean --name AntigravityRemote --icon "web/app_icon.ico" --add-data "web;web" --add-data "android/Antigravity_Remote.apk;android" start_bridge.py
+```
+The executable will be located at `dist/AntigravityRemote.exe`.
 
-## 🚀 Quick Start Guide
-
-### 1. Host PC Setup
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/ntphongvr-del/antigravity-mobile-remote.git
-   cd antigravity-mobile-remote
-   ```
-
-2. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **Launch the Bridge Server:**
-   - **Windows:** Double-click [`run_bridge.bat`](run_bridge.bat) (or run `python start_bridge.py`).
-   - **Linux / macOS:** Run `python3 start_bridge.py`.
-
-4. The console will display your secure tunnel URL and local QR access:
-   ```text
-   ========================================================================
-   🎉 ANTIGRAVITY MOBILE BRIDGE READY!
-   ========================================================================
-   📱 MOBILE CONNECT LINK (.APK / Safari / Chrome):
-      https://xxxx-xxxx.trycloudflare.com
-   ========================================================================
-   ```
-
----
-
-### 2. Mobile Device Setup
-
-#### Option A: Native Android APK (Recommended)
-1. Download [`android/Antigravity_Remote.apk`](android/Antigravity_Remote.apk) and install on your Android device (~41 KB).
-2. Open the app, paste your PC bridge link into the input field, and tap **Connect & Sync**.
-3. The app saves your connection configuration and takes you directly into your Antigravity workspace.
-
-#### Option B: Web App / iOS Safari (PWA)
-1. Open Safari on iPhone or Chrome on Android.
-2. Navigate to your bridge tunnel link with `/remote` (e.g., `https://xxxx.trycloudflare.com/remote`).
-3. Tap **Share** -> **Add to Home Screen** to run in standalone full-screen mode.
-
----
-
-## 🛠️ Building the Android APK from Source
-
-To customize the Java source code or rebuild the microscopic APK:
-
+### Building the Android APK
 ```bash
 cd android
 python build_apk.py
 ```
+*Compiles resources, compiles Java bytecode, packages DEX, aligns with `zipalign`, and signs the APK with release keys in under 5 seconds!*
 
-*The build script compiles resources, compiles Java bytecode, packages DEX, aligns with `zipalign`, and signs the APK with release keys in under 5 seconds!*
+### GitHub Actions CI & Releases
+Automated builds and tests run via GitHub Actions:
+- `.github/workflows/test.yml`: Cross-platform unit & integration testing on Windows and Ubuntu.
+- `.github/workflows/release.yml`: Automatic build of `AntigravityRemote.exe` and `Antigravity_Remote.apk` upon pushing a `v*` tag.
+  - **Required Secrets (for signing the APK):**
+    - `AMR_KEYSTORE_BASE64`: Base64 encoded release keystore file (`release.keystore`).
+    - `AMR_KEYSTORE_PASSWORD`: Keystore & key alias password.
+    - *(Note: If secrets are omitted, the workflow will automatically generate a self-signed release key for testing).*
 
 ---
 
-## 📂 Project Structure
+## ❓ FAQ & Troubleshooting
 
-```text
-antigravity-mobile-remote/
-├── bridge/                       # Core Bridge Server running on PC
-│   ├── agent_watcher.py         # Background state watcher & pending approval manager
-│   ├── antigravity_sync.py      # Conversation trajectory & workspace scanner
-│   ├── pairing_manager.py       # Session token & device pairing authentication
-│   ├── remote_routes.py         # HTTP REST & SSE streaming endpoints
-│   └── rpc_client.py            # Connect-RPC client for LanguageServerService
-├── docs/
-│   └── RPC_NOTES.md             # Antigravity Connect-RPC inspection notes
-├── web/                          # Mobile Web UI & Assets
-│   ├── host_manager.html        # PC-side pairing management & QR display
-│   ├── marked.min.js            # High-performance Markdown renderer
-│   ├── mobile_app.html          # Cyberpunk dark responsive mobile interface (Pending & Approve UI)
-│   └── qrcode.png               # Quick pairing QR code asset
-├── android/                      # Native Android Client
-│   ├── res/                     # High-DPI icons, themes, layouts
-│   ├── src/                     # Lightweight Java WebView wrapper & AgentNotificationService
-│   ├── AndroidManifest.xml      # Hardware acceleration & network permissions
-│   ├── build_apk.py             # Zero-Gradle automated build toolchain
-│   └── Antigravity_Remote.apk   # Pre-compiled release APK (~48 KB)
-├── tests/                        # Comprehensive security & v1.3.0 test suites
-├── CHANGELOG.md                  # Release version history
-├── start_bridge.py               # Main entrypoint for bridge & tunnel manager
-├── run_bridge.bat                # 1-click Windows starter script
-├── requirements.txt              # Python requirements
-├── LICENSE                       # MIT License
-└── README.md                     # Documentation
-```
+### Q: The console displays "Antigravity not detected, open Antigravity IDE first"?
+**A:** This indicates that Antigravity IDE is either closed or starting up. Make sure Google Antigravity IDE is open with an active project window. Once opened, the bridge will detect the active database and Language Server port automatically.
+
+### Q: Why does my phone ask for a 6-digit code?
+**A:** For security, unknown devices cannot access your PC agent. When you type your email on the phone, a 6-digit one-time code is generated exclusively on your PC screen and Host Manager (`http://localhost:5678/host`). Entering that code authorizes your phone and stores an encrypted session token.
+
+### Q: How do I make the bridge start automatically with Windows?
+**A:** Open `http://localhost:5678/host` in your browser on PC and check the toggle **"Khởi động cùng Windows" (Start with Windows)**. This creates a startup shortcut in your user Startup folder.
+
+### Q: How do I revoke a lost or stolen phone?
+**A:** Visit `http://localhost:5678/host` from your PC browser, find the device in the paired devices list, and click **"Ngắt kết nối" (Revoke)**. The device's session token will be immediately destroyed.
+
+---
+
+## 🔐 Security & Architecture Notes
+
+- **Authorization:** Every remote endpoint requires a cryptographically random Bearer token verified against hashed records in `%LOCALAPPDATA%\AntigravityRemote\data`.
+- **Loopback Protection:** All administrative endpoints (`/host`, `/api/remote/pc/*`, `/api/host/startup`) strictly reject any non-local or forwarded tunnel requests.
+- **Rate Limits & Body Limits:** Pairing requests are rate-limited per IP, brute-force pairing is locked after 5 failed attempts, and payloads are strictly limited to prevent memory exhaustion attacks.
+- **Traffic Encryption:** Cloudflare Quick Tunnels terminate HTTPS traffic. While remote communication over the tunnel uses standard TLS, do not transmit sensitive secrets over untrusted public tunnels.
 
 ---
 
 ## 📄 License
 
-This project is licensed under the [MIT License](LICENSE) - feel free to use, modify, and contribute!
-
-
-## 🔐 Security
-
-- **Anyone who holds a valid session token can drive your Antigravity agent, and the agent can run terminal commands on your PC.** Treat paired devices like admin access.
-- The bridge listens on `127.0.0.1` only by default. `python start_bridge.py --lan` (or `AMR_LAN=1`) binds `0.0.0.0` for Wi-Fi use. Use it only on a trusted network, because it is plain HTTP.
-- The PC-only pages and APIs (`/host`, pending codes, device list, revoke, tunnel info) answer only to requests from `127.0.0.1`/`::1` that do not come through the Cloudflare tunnel.
-- Pairing codes are 6 random digits from `secrets`. They expire after 5 minutes and are destroyed after 5 wrong attempts. Pairing endpoints are rate-limited per IP.
-- Session tokens go in the `Authorization: Bearer` header and expire after 30 days of inactivity. Only a SHA-256 hash is stored in `data/remote_paired_devices.json`.
-- No CORS headers are sent. The web UI is same-origin with the bridge.
-- Request bodies are capped at 10 MB.
-- Revoke lost devices from the host page (`http://localhost:5678/host`). Run `python tests/test_security.py` after changes.
+This project is licensed under the [MIT License](LICENSE).

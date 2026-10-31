@@ -13,11 +13,21 @@ data/
 cloudflared.exe
 cloudflared
 
-# Android build artifacts & keystores
+# Android build artifacts & APKs
 android/build/
 android/*.keystore
 android/release.keystore
 android/debug.keystore
+*.apk
+*.idsig
+
+# PyInstaller & Release Packaging
+build/
+dist/
+*.spec
+*.zip
+*.patch
+test_results.txt
 
 # Local editor & OS files
 .DS_Store

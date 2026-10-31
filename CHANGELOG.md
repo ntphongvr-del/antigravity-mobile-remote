@@ -2,6 +2,30 @@
 
 All notable changes to the `antigravity-mobile-remote` project are documented in this file.
 
+## [1.4.0] - 2026-10-31 (Part 1)
+
+### Added
+- **One-Click Windows Portable Executable (`AntigravityRemote.exe`)**:
+  - Packaged bridge as a standalone single-file binary with PyInstaller (`--onefile`, embedded `web/` assets and `Antigravity_Remote.apk`, desktop icon). No Python installation required for end users.
+  - Automatic download and SHA-256 verification of official `cloudflared.exe` release binary into `%LOCALAPPDATA%\AntigravityRemote\`.
+  - App state and databases isolated in `%LOCALAPPDATA%\AntigravityRemote\data` instead of next to the executable.
+  - "Antigravity not detected, open Antigravity IDE first" warning printed in terminal and displayed as a live banner in Host Manager when language server is inactive.
+  - Optional "Start with Windows" toggle in Host Manager (`/host`) creating a user Startup shortcut (disabled by default; strictly loopback-only).
+- **Automated CI & Release Workflows (GitHub Actions)**:
+  - `.github/workflows/test.yml`: Cross-platform unit & integration test runner on every push/PR (`ubuntu-latest` and `windows-latest`).
+  - `.github/workflows/release.yml`: Automatic build of `AntigravityRemote.exe` and `Antigravity_Remote.apk` upon `v*` tag push, signing APK via GitHub Secrets (`AMR_KEYSTORE_BASE64`, `AMR_KEYSTORE_PASSWORD`), generating `SHA256SUMS.txt`, and publishing release marked as Latest.
+  - Stopped committing prebuilt APK binaries into git; served on-demand from bundled copy via `/download/apk`.
+- **Documentation**:
+  - Full English `README.md` and Vietnamese `README.vi.md` with 3-step quick start, requirements, FAQ, troubleshooting, security notes, and source build instructions.
+- **Unit & Integration Test Suite (`tests/test_v140.py`)**:
+  - Verification that tampered `cloudflared.exe` is rejected by SHA-256 checksum check.
+  - Verification that data directory resolves under `%LOCALAPPDATA%\AntigravityRemote\data`.
+  - Verification that startup toggle endpoints (`/api/host/startup`) strictly reject remote / non-local callers with 403 Forbidden.
+
+### Changed
+- Default `AMR_SEARCH_ROOTS` changed to repository folder only, removing scan of user profile roots.
+- Removed `test_results.txt` from repository tracking and added to `.gitignore`.
+
 ## [1.3.0] - 2026-10-31
 
 ### Added

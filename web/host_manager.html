@@ -233,14 +233,24 @@
       <h2>Bảo Mật Ghép Nối & Thiết Bị Từ Xa</h2>
       <p>Mã code 6 chữ số chỉ xuất hiện tại đây khi đúng Email của bạn hoặc bạn bè gửi yêu cầu từ điện thoại.</p>
     </div>
-    <div style="display: flex; gap: 10px;">
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <label id="startupToggleWrapper" style="display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-muted); cursor: pointer; user-select: none; background: var(--bg-inset); border: 1px solid var(--border-subtle); padding: 7px 12px; border-radius: 8px;">
+        <input type="checkbox" id="startupCheckbox" onchange="toggleStartup(this.checked)" style="accent-color: var(--accent-lime); width: 15px; height: 15px; cursor: pointer;">
+        <span>Khởi động cùng Windows</span>
+      </label>
       <a href="/download/apk" class="btn-lime" style="text-decoration: none;" download>
-        <span>📲 Tải File APK (40 KB)</span>
+        <span>📲 Tải File APK (~49 KB)</span>
       </a>
       <button class="btn-lime" style="background: var(--bg-inset); color: var(--text-main); border: 1px solid var(--border-subtle);" onclick="refreshData()">
         <span>🔄 Làm mới</span>
       </button>
     </div>
+  </div>
+
+  <!-- ANTIGRAVITY STATUS ALERT BANNER -->
+  <div id="antigravityAlertBanner" style="display: none; background: rgba(234, 179, 8, 0.12); border: 1px solid rgba(234, 179, 8, 0.35); border-radius: 10px; padding: 12px 18px; margin-bottom: 20px; align-items: center; gap: 12px; color: #facc15; font-size: 13.5px; font-weight: 500;">
+    <span style="font-size: 18px;">⚠️</span>
+    <span>Antigravity not detected, open Antigravity IDE first. (Chưa phát hiện Antigravity IDE đang chạy trên máy tính).</span>
   </div>
 
   <!-- INSTANT PAIRING QR CODE BANNER (DYNAMIC TUNNEL QR) -->
@@ -464,8 +474,48 @@
             imgElem.src = qrUrl;
           }
         }
+        // Update Antigravity IDE detection banner
+        const agyBanner = document.getElementById('antigravityAlertBanner');
+        if (agyBanner) {
+          if (tData.antigravity_detected === false) {
+            agyBanner.style.display = 'flex';
+          } else {
+            agyBanner.style.display = 'none';
+          }
+        }
       } catch (e) {
         console.error("Tunnel info fetch error:", e);
+      }
+    }
+
+    async function checkStartupStatus() {
+      try {
+        const res = await fetch('/api/host/startup');
+        if (res.ok) {
+          const data = await res.json();
+          const cb = document.getElementById('startupCheckbox');
+          if (cb) cb.checked = !!data.startup_enabled;
+        }
+      } catch (e) {
+        console.warn("Startup check error:", e);
+      }
+    }
+
+    async function toggleStartup(enabled) {
+      try {
+        const res = await fetch('/api/host/startup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled: enabled })
+        });
+        const data = await res.json();
+        if (!data.success) {
+          alert("Lỗi cài đặt khởi động: " + (data.error || "Unknown"));
+          checkStartupStatus();
+        }
+      } catch (e) {
+        alert("Lỗi kết nối tới host: " + e.message);
+        checkStartupStatus();
       }
     }
 
@@ -474,6 +524,7 @@
     setInterval(loadTunnelInfo, 4000);
     refreshData();
     loadTunnelInfo();
+    checkStartupStatus();
   </script>
 </body>
 </html>

@@ -15,7 +15,10 @@ from urllib.parse import urlparse
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 # Setup directory paths
-CURR_DIR = os.path.dirname(os.path.abspath(__file__))
+if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+    CURR_DIR = sys._MEIPASS
+else:
+    CURR_DIR = os.path.dirname(os.path.abspath(__file__))
 if CURR_DIR not in sys.path:
     sys.path.insert(0, CURR_DIR)
 
@@ -92,12 +95,23 @@ class BridgeRequestHandler(BaseHTTPRequestHandler):
         pass
 
 def run_tunnel():
+    from bridge.app_platform import ensure_cloudflared, get_app_dir
     cf_bin = os.path.join(CURR_DIR, "cloudflared.exe")
     if not os.path.exists(cf_bin):
         import shutil
         which_cf = shutil.which("cloudflared")
         if which_cf:
             cf_bin = which_cf
+        else:
+            app_bin = os.path.join(get_app_dir(), "cloudflared.exe" if os.name == "nt" else "cloudflared")
+            if os.path.exists(app_bin):
+                cf_bin = app_bin
+            else:
+                try:
+                    print("[*] Đang tự động tải và xác thực cloudflared...")
+                    cf_bin = ensure_cloudflared()
+                except Exception as e:
+                    print(f"[*] Không thể tự động tải cloudflared: {e}")
 
     if not os.path.exists(cf_bin):
         print("\n[INFO] Không tìm thấy cloudflared.exe.")
@@ -159,6 +173,10 @@ def main():
     print("🚀 KHỞI ĐỘNG CỔNG KẾT NỐI ANTIGRAVITY MOBILE BRIDGE")
     print(f"[*] Đang lắng nghe cục bộ tại cổng {PORT}...")
     print("=" * 72)
+
+    from bridge.app_platform import is_antigravity_ide_running
+    if not is_antigravity_ide_running():
+        print("[!] Antigravity not detected, open Antigravity IDE first.")
 
     if LAN_MODE:
         print("[!] CẢNH BÁO: --lan đang bật, bridge lắng nghe trên 0.0.0.0. Mọi máy trong cùng mạng Wi-Fi")

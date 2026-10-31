@@ -68,7 +68,7 @@ def get_synced_antigravity_tree():
         search_roots = [r.strip() for r in re.split(r'[;,' + re.escape(os.pathsep) + r']', env_roots) if r.strip()]
     else:
         repo_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        search_roots = [repo_dir, USER_PROFILE]
+        search_roots = [repo_dir]
     known_dirs = {}
     for bot_root in search_roots:
         if os.path.exists(bot_root):

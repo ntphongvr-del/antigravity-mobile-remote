@@ -5,7 +5,10 @@ import time
 import math
 from urllib.parse import urlparse, parse_qs
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+    BASE_DIR = sys._MEIPASS
+else:
+    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB_DIR = os.path.join(BASE_DIR, "web")
 ANDROID_DIR = os.path.join(BASE_DIR, "android")
 sys.path.insert(0, BASE_DIR)
@@ -108,11 +111,21 @@ def handle_remote_get(handler, path):
     if base_path in ["/api/remote/tunnel/info", "/api/remote/tunnel"]:
         if deny_non_local(handler):
             return True
+        from bridge.app_platform import is_antigravity_ide_running
         handler.respond_json({
             "success": True,
             "tunnel_url": CURRENT_TUNNEL_STATE["tunnel_url"],
-            "remote_url": CURRENT_TUNNEL_STATE["remote_url"]
+            "remote_url": CURRENT_TUNNEL_STATE["remote_url"],
+            "antigravity_detected": is_antigravity_ide_running()
         })
+        return True
+
+    elif base_path == "/api/host/startup":
+        if deny_non_local(handler):
+            return True
+        from bridge.app_platform import get_startup_status
+        st_res = get_startup_status()
+        handler.respond_json({"success": True, "startup_enabled": st_res.get("enabled", False), **st_res})
         return True
 
     elif base_path in ["/api/remote/pc/pending-requests", "/api/remote/pairing/pending"]:
@@ -207,10 +220,16 @@ def handle_remote_get(handler, path):
         return True
 
     elif base_path in ["/download/apk", "/download/apk/", "/Antigravity_Remote.apk"]:
-        apk_path = os.path.join(ANDROID_DIR, "Antigravity_Remote.apk")
-        if not os.path.exists(apk_path):
-            apk_path = os.path.join(BASE_DIR, "Antigravity_Remote.apk")
-        if os.path.exists(apk_path):
+        from bridge.app_platform import get_app_dir
+        candidates = [
+            os.path.join(ANDROID_DIR, "Antigravity_Remote.apk"),
+            os.path.join(BASE_DIR, "Antigravity_Remote.apk"),
+            os.path.join(getattr(sys, "_MEIPASS", BASE_DIR), "android", "Antigravity_Remote.apk"),
+            os.path.join(getattr(sys, "_MEIPASS", BASE_DIR), "Antigravity_Remote.apk"),
+            os.path.join(get_app_dir(), "Antigravity_Remote.apk"),
+        ]
+        apk_path = next((p for p in candidates if os.path.exists(p)), None)
+        if apk_path and os.path.exists(apk_path):
             handler.send_response(200)
             handler.send_header("Content-Type", "application/vnd.android.package-archive")
             handler.send_header("Content-Disposition", 'attachment; filename="Antigravity_Remote.apk"')
@@ -218,6 +237,12 @@ def handle_remote_get(handler, path):
             handler.end_headers()
             with open(apk_path, "rb") as f:
                 handler.wfile.write(f.read())
+            return True
+        else:
+            handler.respond_json({
+                "success": False,
+                "error": "APK not bundled. Please download Antigravity_Remote.apk from GitHub Releases."
+            }, status=404)
             return True
 
     elif base_path == "/remote" or base_path == "/remote/":
@@ -345,6 +370,17 @@ def handle_remote_post(handler, path, body):
             return True
         ok = pairing_manager.approve_from_pc(str(body.get("email", "")))
         handler.respond_json({"success": ok})
+        return True
+
+    elif path == "/api/host/startup":
+        if deny_non_local(handler):
+            return True
+        enabled = bool(body.get("enabled", False)) if isinstance(body, dict) else False
+        from bridge.app_platform import set_startup_status, get_startup_status
+        ok = set_startup_status(enabled)
+        st = get_startup_status()
+        st["success"] = ok
+        handler.respond_json(st)
         return True
 
     return False

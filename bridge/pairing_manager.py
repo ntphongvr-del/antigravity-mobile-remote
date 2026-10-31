@@ -15,8 +15,9 @@ def is_valid_email(email: str) -> bool:
     email = email.strip()
     return len(email) <= 254 and bool(EMAIL_REGEX.match(email))
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_DIR = os.environ.get("AMR_DATA_DIR") or os.path.join(BASE_DIR, "data")
+from bridge.app_platform import get_data_dir
+
+DATA_DIR = get_data_dir()
 DEVICES_FILE = os.path.join(DATA_DIR, "remote_paired_devices.json")
 PENDING_FILE = os.path.join(DATA_DIR, "remote_pending_requests.json")
 
