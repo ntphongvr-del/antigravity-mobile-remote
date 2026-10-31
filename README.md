@@ -17,6 +17,7 @@
 
 ## ✨ Key Features
 
+- 📷 **Instant QR Code Pairing (New in v1.1):** Auto-renders an ASCII QR code in your PC terminal and a live dynamic QR in the Host Manager (`/host`). Just scan with your phone camera to pair immediately—zero typing required even when tunnel URLs rotate!
 - 📱 **Native Android APK (~41 KB):** Microscopic footprint, instant launch, zero battery drain. Features built-in server URL persistence and seamless server switching.
 - 🌐 **Cross-Platform PWA:** Works out-of-the-box on iOS (Safari) and Android (Chrome) without installation. Supports "Add to Home Screen" for a full-screen standalone experience.
 - ⚡ **Direct Connect-RPC Execution:** Messages dispatched from mobile pipe straight into Antigravity's local Language Server on PC (`LanguageServerService/SendUserCascadeMessage`), waking up the agent instantly.

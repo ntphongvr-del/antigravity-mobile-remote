@@ -12,7 +12,7 @@ CURR_DIR = os.path.dirname(os.path.abspath(__file__))
 if CURR_DIR not in sys.path:
     sys.path.insert(0, CURR_DIR)
 
-from bridge.remote_routes import handle_remote_get, handle_remote_post
+from bridge.remote_routes import handle_remote_get, handle_remote_post, set_tunnel_url
 
 PORT = 5678
 
@@ -85,16 +85,33 @@ def run_tunnel():
                 break
 
     if tunnel_url:
+        set_tunnel_url(tunnel_url)
+        remote_url = f"{tunnel_url.rstrip('/')}/remote"
+
         print("\n" + "=" * 72)
-        print("🎉 CỔNG KẾT NỐI ANTIGRAVITY MOBILE CHO PC ĐÃ SẴN SÀNG!")
+        print("🎉 ANTIGRAVITY MOBILE BRIDGE READY!")
         print("=" * 72)
-        print("📱 MÃ / LINK KẾT NỐI CHO APP ĐIỆN THOẠI (.APK / BROWSER):")
+        print("📱 CLOUD TUNNEL URL (FOR MOBILE APP / BROWSER):")
         print(f"   {tunnel_url}")
+        print(f"   Direct WebApp: {remote_url}")
         print("=" * 72)
-        print("👉 HƯỚNG DẪN KẾT NỐI:")
-        print("   1. Mở App Antigravity trên điện thoại.")
-        print("   2. Dán link ở trên vào ô nhập mã kết nối của App.")
-        print("   3. Bấm 'KẾT NỐI VÀ ĐỒNG BỘ' là 2 bên tự động đồng bộ ngay!")
+
+        # Print Terminal QR Code
+        try:
+            import qrcode, io
+            qr = qrcode.QRCode(border=1)
+            qr.add_data(remote_url)
+            f = io.StringIO()
+            qr.print_ascii(out=f, invert=True)
+            print("\n📷 SCAN THIS QR CODE WITH YOUR PHONE CAMERA TO CONNECT INSTANTLY:")
+            print(f.getvalue())
+        except Exception:
+            pass
+
+        print("👉 QUICK PAIRING INSTRUCTIONS:")
+        print("   1. Open Camera / Lens on your phone and scan the QR code above.")
+        print("   2. Or copy the link into Antigravity Remote Android App (.apk).")
+        print("   3. Tap 'Connect & Sync' to pair PC and Phone immediately.")
         print("=" * 72 + "\n")
         try:
             webbrowser.open(f"http://localhost:{PORT}/host")

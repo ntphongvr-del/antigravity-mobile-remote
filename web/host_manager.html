@@ -243,20 +243,34 @@
     </div>
   </div>
 
-  <!-- APK DOWNLOAD CARD BANNER -->
-  <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 18px 24px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between;">
-    <div style="display: flex; align-items: center; gap: 20px;">
-      <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAZoAAAGaAQAAAAAefbjOAAADjElEQVR4nO1cXY6jMAy2C1IfQZoD9CjhZqs90t4AjjIHWAkekYK88g8h7cxKw3Y1KsTfQ0QBS43j2s5np0iwG8NlvwyACxlcEQZXxGEUMaGhmxBhaBfEDnjgBx0AILY8KOpDzGk/XMjAC1xFuURoJIRUBAMC0HCLNQEsNcBURwg9P5zeXHslmBHqb188g96vCML7leyK2GZWl3GQOe2EC32miInNgkNHoBkRbxFgUFO5h2uvFEU0EYjGirCbruwjxCks+MEsjjSnr8KFDLrUtH7kZII9w21GGlq+0YyA+kiyjImvXHuGMyoCiMb1MoycM/xtMFRE/YvP6eJCTyiitt++YkYC4CyyUR+BGknYM+RMlqv8xIoAYkBgR8ED9Q0lz5Ccgr5nWYb7iBKiRpCV5p0msEWkQe5Rz7lFYMvxqFGEj4iSNtpyU2Yb0fyGuBGJH2ogLz6niws96SOqOzuAFDDYItQsUsAQuEWc2fbAFrnh7MFWXJNI9QeSPQh/nZ66RZxeaEFhKqlXFnthzlLCxGy0te0+F690HW9x/z2zBA0O2T2NGpujSKmGR42zC1W20j/xqvEDO00mpMjFjmK68j3Zm8ZjzGk3XChjqCLA0FaAYXzjQdiomSOJ0NhcF2euKvRLTVIXd+0VsfuMWawQV2CU1MZfaUzxqFEGZwkrU6kGkq5yutItorTdJ2V8xLYjXalsJSX0vRef08WF/g9DBeGhCvq49XA+ogTbg4cwAUZEJZIypRBe1yinF7vWfFL3nAy5sg7sG2cZ3FLF7yl7eYA57YcLPfZQLTVJB7Z8HtoRIPxqhcy0/Yd2TzTsM1x7hvMqAoWD+sHZw4CIa1+Vlbbk3uZBDjKnnXChFVlpS5FKoYmosLqGV8PLyiOIEweueQk4rZAzHFuLZXivOcH49q+3Hy70/F6DOEwYG7W12gr3oE0Sea3c+YhT2x6oCUAqbWUPVgI7Syu8h6oUzlKhvJSwl6lFRp1Hyi2887aos+HNrG0zFjAkwVixnRI/wpz2w4Xu+iMEkmNi99EOBJplOEN1ejOqZUT7y4Aq8im/GqEBwNBHaY3gDQdzVQDOUBVjEQY9yTUSKoXZ/l6fNrGmoWN7Ae+YKUloSlHjLnSAngneqqBHmtNX4UIrtnMYoCXOtN0M2fG/tRXT+yPKOhtOqW8Otl5s2306i12IEPq/Fx5inS4upHBFGL5PEX8AuvXMO3uvrSYAAAAASUVORK5CYII=" alt="QR Code" style="width: 80px; height: 80px; border-radius: 8px; border: 2px solid var(--accent-lime); background: #fff; padding: 2px;">
+  <!-- INSTANT PAIRING QR CODE BANNER (DYNAMIC TUNNEL QR) -->
+  <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 22px 26px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; gap: 24px;">
+    <div style="display: flex; align-items: center; gap: 22px;">
+      <div style="position: relative; width: 110px; height: 110px; flex-shrink: 0;">
+        <img id="qrTunnelImg" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='110' height='110'><rect width='100%' height='100%' fill='%23121618'/><text x='50%' y='50%' fill='%23c8ff00' font-size='11' text-anchor='middle' dy='.3em'>Loading QR...</text></svg>" alt="Dynamic Pairing QR" style="width: 110px; height: 110px; border-radius: 10px; border: 2px solid var(--accent-lime); background: #ffffff; padding: 4px; object-fit: contain;">
+      </div>
       <div>
-        <h3 style="font-size: 15px; color: #ffffff; font-weight: 700; margin-bottom: 4px;">Quét mã QR để cài đặt App trực tiếp lên điện thoại</h3>
-        <p style="font-size: 12.5px; color: var(--text-muted);">
-          Mở Camera trên điện thoại Android quét mã này hoặc mở đường dẫn <strong style="color: var(--accent-lime);">/download/apk</strong> để tải app.
+        <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(200, 255, 0, 0.1); border: 1px solid rgba(200, 255, 0, 0.3); border-radius: 12px; padding: 2px 10px; margin-bottom: 6px;">
+          <span class="status-dot"></span>
+          <span style="font-size: 11px; font-weight: 700; color: var(--accent-lime); letter-spacing: 0.5px; text-transform: uppercase;">Instant Pairing (Zero-Typing)</span>
+        </div>
+        <h3 style="font-size: 16px; color: #ffffff; font-weight: 700; margin-bottom: 4px;">Quét mã QR để kết nối điện thoại tức thì</h3>
+        <p style="font-size: 12.5px; color: var(--text-muted); line-height: 1.5;">
+          Mở Camera trên điện thoại quét mã này để vào thẳng WebApp điều khiển, không cần gõ lại URL mỗi lần khởi động lại máy!
         </p>
+        <div style="margin-top: 6px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--accent-lime);" id="displayTunnelUrl">
+          Đang dò link Cloudflare Tunnel...
+        </div>
       </div>
     </div>
-    <a href="/download/apk" class="btn-lime" style="text-decoration: none;" download>
-      <span>Tải File .APK</span>
-    </a>
+    <div style="display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;">
+      <a href="/download/apk" class="btn-lime" style="text-decoration: none; justify-content: center;" download>
+        <span>📲 Tải APK (~41 KB)</span>
+      </a>
+      <button class="btn-lime" style="background: var(--bg-inset); color: var(--text-main); border: 1px solid var(--border-subtle); justify-content: center;" onclick="copyTunnelUrl()">
+        <span>📋 Sao chép Link</span>
+      </button>
+    </div>
   </div>
 
   <!-- GRID -->
@@ -416,9 +430,46 @@
       }
     }
 
+    let currentTunnelLink = '';
+
+    function copyTunnelUrl() {
+      if (!currentTunnelLink) {
+        alert("Chưa có link Cloudflare tunnel!");
+        return;
+      }
+      navigator.clipboard.writeText(currentTunnelLink).then(() => {
+        alert("Đã sao chép link kết nối: " + currentTunnelLink);
+      }).catch(() => {
+        prompt("Copy link:", currentTunnelLink);
+      });
+    }
+
+    async function loadTunnelInfo() {
+      try {
+        const tRes = await fetch('/api/remote/tunnel/info');
+        const tData = await tRes.json();
+        if (tData.success && tData.tunnel_url) {
+          const directUrl = tData.remote_url || (tData.tunnel_url.replace(/\/$/, '') + '/remote');
+          currentTunnelLink = directUrl;
+          document.getElementById('displayTunnelUrl').innerHTML = `🔗 <a href="${directUrl}" target="_blank" style="color:var(--accent-lime); text-decoration:none;">${directUrl}</a>`;
+          
+          // Generate QR Code dynamically via SVG / image API
+          const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(directUrl)}`;
+          const imgElem = document.getElementById('qrTunnelImg');
+          if (imgElem.src !== qrUrl) {
+            imgElem.src = qrUrl;
+          }
+        }
+      } catch (e) {
+        console.error("Tunnel info fetch error:", e);
+      }
+    }
+
     // Auto-refresh every 2 seconds
     setInterval(refreshData, 2000);
+    setInterval(loadTunnelInfo, 4000);
     refreshData();
+    loadTunnelInfo();
   </script>
 </body>
 </html>

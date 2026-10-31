@@ -12,13 +12,30 @@ sys.path.insert(0, BASE_DIR)
 from bridge.pairing_manager import pairing_manager
 from bridge.antigravity_sync import get_synced_antigravity_tree, get_conversation_history, dispatch_command_to_agent
 
+CURRENT_TUNNEL_STATE = {
+    "tunnel_url": "",
+    "remote_url": ""
+}
+
+def set_tunnel_url(url: str):
+    CURRENT_TUNNEL_STATE["tunnel_url"] = url
+    CURRENT_TUNNEL_STATE["remote_url"] = f"{url.rstrip('/')}/remote"
+
 def handle_remote_get(handler, path):
     """Xử lý các request GET cho Remote Host"""
     parsed = urlparse(path)
     base_path = parsed.path
     qs = parse_qs(parsed.query)
 
-    if base_path in ["/api/remote/pc/pending-requests", "/api/remote/pairing/pending"]:
+    if base_path in ["/api/remote/tunnel/info", "/api/remote/tunnel"]:
+        handler.respond_json({
+            "success": True,
+            "tunnel_url": CURRENT_TUNNEL_STATE["tunnel_url"],
+            "remote_url": CURRENT_TUNNEL_STATE["remote_url"]
+        })
+        return True
+
+    elif base_path in ["/api/remote/pc/pending-requests", "/api/remote/pairing/pending"]:
         # Endpoint dành cho PC: Xem mã code của các email đang yêu cầu
         requests_list = pairing_manager.get_pc_pending_codes()
         connected = list(pairing_manager.devices.values())
