@@ -997,7 +997,7 @@
       if (!str) return '';
       const div = document.createElement('div');
       div.textContent = str;
-      return div.innerHTML;
+      return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     function jsAttr(str) {
@@ -1198,7 +1198,7 @@
           filteredPinned.forEach(item => {
             const active = item.id === currentConvoId ? 'active' : '';
             html += `
-              <div class="convo-item ${active}" data-convo-id="${escapeHtml(item.id)}" data-convo-title="${escapeHtml(item.title)}" data-convo-folder="${escapeHtml(item.folder)}">
+              <div class="convo-item ${active}" data-convo-id="${jsAttr(item.id)}" data-convo-title="${jsAttr(item.title)}" data-convo-folder="${jsAttr(item.folder)}">
                 ${getDot(item.id)}
                 <div style="flex: 1; overflow: hidden;">
                   <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(item.title)}</div>
@@ -1221,7 +1221,7 @@
             filteredConvos.forEach(item => {
               const active = item.id === currentConvoId ? 'active' : '';
               html += `
-                <div class="convo-item ${active}" style="padding-left: 16px;" data-convo-id="${escapeHtml(item.id)}" data-convo-title="${escapeHtml(item.title)}" data-convo-folder="${escapeHtml(projName)}">
+                <div class="convo-item ${active}" style="padding-left: 16px;" data-convo-id="${jsAttr(item.id)}" data-convo-title="${jsAttr(item.title)}" data-convo-folder="${jsAttr(projName)}">
                   ${getDot(item.id)}
                   <div style="flex: 1; overflow: hidden;">
                     <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(item.title)}</div>

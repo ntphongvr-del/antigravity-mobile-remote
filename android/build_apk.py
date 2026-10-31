@@ -50,7 +50,7 @@ def build():
 
     env = os.environ.copy()
     env["JAVA_HOME"] = JAVA_HOME
-    env["PATH"] = os.path.join(JAVA_HOME, "bin") + ";" + BUILD_TOOLS + ";" + env["PATH"]
+    env["PATH"] = os.path.join(JAVA_HOME, "bin") + os.pathsep + BUILD_TOOLS + os.pathsep + env["PATH"]
 
     aapt2 = os.path.join(BUILD_TOOLS, "aapt2.exe" if os.name == "nt" else "aapt2")
     zipalign = os.path.join(BUILD_TOOLS, "zipalign.exe" if os.name == "nt" else "zipalign")

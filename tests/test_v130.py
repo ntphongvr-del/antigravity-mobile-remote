@@ -355,11 +355,15 @@ class TestV130HttpBridge(unittest.TestCase):
         with open(app_html_path, "r", encoding="utf-8") as f:
             content = f.read()
 
-        # Assert that the drawer uses data-convo-* attributes rather than inline onclick
-        self.assertIn('data-convo-id="${escapeHtml(item.id)}"', content)
-        self.assertIn('data-convo-title="${escapeHtml(item.title)}"', content)
+        # Assert that the drawer uses data-convo-* attributes with jsAttr rather than inline onclick
+        self.assertIn('data-convo-id="${jsAttr(item.id)}"', content)
+        self.assertIn('data-convo-title="${jsAttr(item.title)}"', content)
+        self.assertIn('data-convo-folder="${jsAttr(item.folder)}"', content)
         self.assertNotIn("onclick=\"selectConversation('${escapeHtml(item.id)}'", content)
         self.assertIn("item.getAttribute('data-convo-title')", content)
+
+        # Assert escapeHtml replaces quotes and single quotes
+        self.assertIn(".replace(/\"/g, '&quot;').replace(/'/g, '&#39;')", content)
 
         # Verify escapeHtml behavior on special characters ' " < >
         import html
