@@ -142,16 +142,19 @@
       flex-shrink: 0;
       background: var(--bg-page);
       border-bottom: 1px solid var(--border-subtle);
-      padding: 12px 18px;
+      padding: 8px 12px;
+      height: 48px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       z-index: 100;
     }
     .topbar-left {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 6px;
+      flex-shrink: 0;
     }
     .btn-nav {
       background: transparent;
@@ -161,7 +164,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 6px;
+      padding: 5px;
       border-radius: 6px;
       transition: background 0.15s;
     }
@@ -171,29 +174,37 @@
     .brand-logo {
       display: flex;
       align-items: center;
-      gap: 8px;
       text-decoration: none;
       cursor: pointer;
     }
     .brand-icon {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       fill: var(--accent-lime);
     }
     .topbar-right {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 6px;
+      flex: 1;
+      justify-content: flex-end;
+      min-width: 0;
     }
     .agent-selector-pill {
+      height: 32px;
+      box-sizing: border-box;
       background: rgba(200, 255, 0, 0.08);
       border: 1px solid rgba(200, 255, 0, 0.25);
-      border-radius: 6px;
-      padding: 5px 9px;
+      border-radius: 7px;
+      padding: 0 10px;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      justify-content: center;
+      gap: 5px;
       cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 1;
+      min-width: 0;
       transition: all 0.15s;
     }
     .agent-selector-pill:hover {
@@ -603,17 +614,22 @@
 
     /* V1.3.0: PENDING APPROVALS, STATUS DOTS, AND STOP CASCADE */
     .btn-stop {
+      height: 32px;
+      box-sizing: border-box;
       background: rgba(239, 68, 68, 0.15);
       border: 1px solid #ef4444;
       color: #ef4444;
       font-size: 11.5px;
       font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 6px;
+      padding: 0 8px;
+      border-radius: 7px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
+      white-space: nowrap;
       gap: 4px;
+      flex-shrink: 0;
       transition: all 0.15s;
     }
     .btn-stop:hover {
@@ -621,25 +637,34 @@
       color: #ffffff;
     }
     .nav-tabs {
-      display: flex;
+      display: inline-flex;
+      align-items: center;
+      height: 32px;
+      box-sizing: border-box;
       background: var(--bg-inset);
       border-radius: 7px;
       padding: 2px;
       border: 1px solid var(--border-subtle);
       gap: 2px;
+      flex-shrink: 0;
     }
     .tab-btn {
+      height: 100%;
+      box-sizing: border-box;
       background: transparent;
       border: none;
       color: var(--text-muted);
       font-size: 11.5px;
       font-weight: 600;
-      padding: 5px 8px;
+      padding: 0 8px;
       border-radius: 5px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+      line-height: 1;
       transition: all 0.15s;
     }
     .tab-btn.active {
@@ -811,12 +836,11 @@
           <line x1="3" y1="18" x2="21" y2="18"></line>
         </svg>
       </button>
-      <div class="brand-logo" onclick="toggleDrawer()">
+      <div class="brand-logo" onclick="toggleDrawer()" title="Mở danh mục">
         <!-- Neon Lime Logo Badge -->
         <svg class="brand-icon" viewBox="0 0 24 24">
           <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/>
         </svg>
-        <span style="font-weight: 700; font-size: 15px; color: #fff; letter-spacing: -0.3px;">Antigravity</span>
       </div>
     </div>
 
@@ -831,7 +855,7 @@
         </button>
       </div>
       <div class="agent-selector-pill" onclick="toggleDrawer()" title="Bấm để đổi Agent">
-        <span id="topAgentTitle" style="font-weight: 700; font-size: 13px; color: var(--accent-lime); max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Agent</span>
+        <span id="topAgentTitle" style="font-weight: 700; font-size: 13px; color: var(--accent-lime); max-width: 95px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Agent</span>
         <span style="font-size: 9px; color: var(--accent-lime); opacity: 0.85;">▼</span>
         <span id="topAgentFolder" style="display: none;"></span>
       </div>
