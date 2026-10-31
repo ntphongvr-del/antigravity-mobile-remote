@@ -53,11 +53,14 @@ Version 1.2.0 introduces a comprehensive zero-trust security overhaul to ensure
 | Threat Vector | Mitigation Strategy in v1.2.0 |
 | :--- | :--- |
 | **Unauthorized Host Access** | PC manager endpoints (/host, /api/remote/pc/pending-requests) strictly verify local PC loopback socket (127.0.0.1) and reject any requests containing Cloudflare tunnel headers (CF-Ray, CF-Connecting-IP). |
-| **Token Exposure** | session_tokens are cryptographically generated (secrets.token_hex(32)) and are never exposed in public device listings or pending request boards. |
-| **Data Leakage** | All conversation read endpoints (/api/remote/conversations, /conversation/history) and agent dispatch require a valid X-Session-Token or Authorization: Bearer header. |
-| **Brute-Force Pairing** | Pairing codes use cryptographically secure random integers (secrets.randbelow), expire automatically after **5 minutes**, and are purged after **5 failed attempts**. |
+| **Token Storage & Hashing** | Session tokens are never stored in plaintext on disk; only their SHA-256 digests are persisted, with a strict 30-day idle expiry policy. |
+| **Brute-Force & Rate Limiting** | Pairing codes are generated via secrets.randbelow (CSPRNG), expire after **5 minutes**, and are auto-purged after **5 failed attempts**. An IP rate limiter caps requests to **10 req/min**. |
+| **Payload Flooding** | Bridge server strictly caps incoming HTTP POST bodies to 10 MB, immediately rejecting oversized payloads with HTTP **413 Payload Too Large**. |
+| **Input Validation** | Strict regex validation enforced server-side for conversation_id (^[A-Za-z0-9_-]{1,128}$) and email addresses to stop path traversal and command injection. |
+| **Stored XSS Prevention** | All dynamic fields in PC host manager (email, device_name, prompt, 
+eply) are escaped before rendering; inline onclick handlers replaced with data-* event delegation. |
 | **Cross-Origin Attacks** | Wildcard * CORS has been removed. Only explicit localhost and active Cloudflare tunnel origins are accepted. |
-| **Automated Verification** | All security invariants are validated via automated regression tests in [	est_security.py](test_security.py).
+| **Automated Verification** | All security invariants are continuously validated via automated regression tests in [	est_security.py](test_security.py). |
 
 ---
 

@@ -2,6 +2,9 @@ import os
 import sys
 import json
 import time
+import re
+import collections
+import threading
 from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -9,7 +12,7 @@ WEB_DIR = os.path.join(BASE_DIR, "web")
 ANDROID_DIR = os.path.join(BASE_DIR, "android")
 sys.path.insert(0, BASE_DIR)
 
-from bridge.pairing_manager import pairing_manager
+from bridge.pairing_manager import pairing_manager, is_valid_email
 from bridge.antigravity_sync import get_synced_antigravity_tree, get_conversation_history, dispatch_command_to_agent
 
 CURRENT_TUNNEL_STATE = {
@@ -21,16 +24,55 @@ def set_tunnel_url(url: str):
     CURRENT_TUNNEL_STATE["tunnel_url"] = url
     CURRENT_TUNNEL_STATE["remote_url"] = f"{url.rstrip('/')}/remote"
 
+def get_tunnel_url() -> str:
+    return CURRENT_TUNNEL_STATE.get("tunnel_url", "")
+
+# Strict conversation ID regex: ^[A-Za-z0-9_-]{1,128}$
+CONVERSATION_ID_REGEX = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
+
+def is_valid_conversation_id(cid: str) -> bool:
+    if not cid or not isinstance(cid, str):
+        return False
+    return bool(CONVERSATION_ID_REGEX.match(cid.strip()))
+
+# Per-IP Rate Limiting (10 requests per minute) for pairing endpoints
+_IP_RATE_LIMITS = collections.defaultdict(list)
+_RATE_LIMIT_LOCK = threading.Lock()
+MAX_PAIRING_REQUESTS_PER_MIN = 10
+
+def get_client_ip(handler) -> str:
+    """Extracts client IP, prioritizing CF-Connecting-IP over X-Forwarded-For and socket address."""
+    cf_ip = handler.headers.get("CF-Connecting-IP") or handler.headers.get("cf-connecting-ip")
+    if cf_ip:
+        return cf_ip.strip()
+    x_forwarded = handler.headers.get("X-Forwarded-For") or handler.headers.get("x-forwarded-for")
+    if x_forwarded:
+        return x_forwarded.split(",")[0].strip()
+    if hasattr(handler, "client_address") and handler.client_address:
+        return handler.client_address[0]
+    return "127.0.0.1"
+
+def check_ip_rate_limit(ip: str) -> bool:
+    """Returns True if within rate limit (max 10 requests / 60 seconds per IP), False if exceeded."""
+    now = time.time()
+    cutoff = now - 60.0
+    with _RATE_LIMIT_LOCK:
+        history = [ts for ts in _IP_RATE_LIMITS[ip] if ts > cutoff]
+        if len(history) >= MAX_PAIRING_REQUESTS_PER_MIN:
+            _IP_RATE_LIMITS[ip] = history
+            return False
+        history.append(now)
+        _IP_RATE_LIMITS[ip] = history
+        return True
+
 def is_local_request(handler):
     """
     Xác minh request có thực sự bắt nguồn từ máy tính PC cục bộ (Localhost) hay không.
     Ngăn chặn tuyệt đối việc kẻ tấn công gọi các endpoint quản trị (/host, pending-requests, revoke) qua Cloudflare Tunnel!
     """
-    # 1. Kiểm tra IP socket kết nối trực tiếp
     client_ip = handler.client_address[0] if hasattr(handler, "client_address") and handler.client_address else ""
     is_loopback = client_ip in ["127.0.0.1", "::1", "localhost"]
 
-    # 2. Kiểm tra các header do Cloudflare Tunnel chèn vào (Nếu có header này nghĩa là request đi từ ngoài Internet vào!)
     cf_ray = handler.headers.get("CF-Ray") or handler.headers.get("cf-ray")
     cf_connecting_ip = handler.headers.get("CF-Connecting-IP") or handler.headers.get("cf-connecting-ip")
     x_forwarded_for = handler.headers.get("X-Forwarded-For") or handler.headers.get("x-forwarded-for")
@@ -79,7 +121,7 @@ def handle_remote_get(handler, path):
 
     elif base_path in ["/api/remote/tunnel/info", "/api/remote/tunnel"]:
         if not is_local_request(handler):
-            handler.respond_json({"success": False, "error": "Forbidden"}, status=403)
+            handler.respond_json({"success": False, "error": "Forbidden: Local access only"}, status=403)
             return True
         handler.respond_json({
             "success": True,
@@ -135,9 +177,13 @@ def handle_remote_get(handler, path):
             return True
 
         cid = qs.get("id", [""])[0]
-        if not cid:
-            handler.respond_json({"success": False, "error": "Thiếu conversation_id"})
+        if not is_valid_conversation_id(cid):
+            handler.respond_json({
+                "success": False,
+                "error": "Invalid conversation_id: Format must match ^[A-Za-z0-9_-]{1,128}$"
+            }, status=400)
             return True
+
         hist = get_conversation_history(cid, limit=20)
         handler.respond_json({
             "success": True,
@@ -165,30 +211,27 @@ def handle_remote_get(handler, path):
         handler.respond_json({"success": True, "logs": logs[:20]})
         return True
 
-    # 3. PUBLIC ASSETS & MOBILE SHELL
-    elif base_path in ["/download/apk", "/download/apk/", "/Antigravity_Remote.apk"]:
+    # 3. PUBLIC ASSETS & MOBILE PWA APP
+    elif base_path in ["/download/apk", "/download/Antigravity_Remote.apk"]:
         apk_path = os.path.join(ANDROID_DIR, "Antigravity_Remote.apk")
-        if not os.path.exists(apk_path):
-            apk_path = os.path.join(BASE_DIR, "Antigravity_Remote.apk")
         if os.path.exists(apk_path):
             handler.send_response(200)
             handler.send_header("Content-Type", "application/vnd.android.package-archive")
             handler.send_header("Content-Disposition", 'attachment; filename="Antigravity_Remote.apk"')
-            handler.send_header("Content-Length", str(os.path.getsize(apk_path)))
             handler.end_headers()
             with open(apk_path, "rb") as f:
                 handler.wfile.write(f.read())
             return True
 
-    elif base_path == "/remote" or base_path == "/remote/":
-        html_file = os.path.join(WEB_DIR, "mobile_app.html")
-        if not os.path.exists(html_file):
-            html_file = os.path.join(os.path.dirname(__file__), "mobile_app.html")
-        if os.path.exists(html_file):
+    elif base_path in ["/remote", "/app", "/mobile"]:
+        app_html = os.path.join(WEB_DIR, "mobile_app.html")
+        if not os.path.exists(app_html):
+            app_html = os.path.join(os.path.dirname(__file__), "mobile_app.html")
+        if os.path.exists(app_html):
             handler.send_response(200)
             handler.send_header("Content-Type", "text/html; charset=utf-8")
             handler.end_headers()
-            with open(html_file, "rb") as f:
+            with open(app_html, "rb") as f:
                 handler.wfile.write(f.read())
             return True
 
@@ -208,21 +251,39 @@ def handle_remote_get(handler, path):
 
 def handle_remote_post(handler, path, body):
     """Xử lý các request POST cho Remote Host"""
-    # 1. PUBLIC PAIRING HANDSHAKE (Rate-limited & Secrets secured)
+    # 1. PUBLIC PAIRING HANDSHAKE (Per-IP Rate Limited & Secrets secured)
     if path == "/api/remote/pairing/request-code":
+        ip = get_client_ip(handler)
+        if not check_ip_rate_limit(ip):
+            handler.respond_json({
+                "success": False,
+                "error": "Too Many Requests: Rate limit exceeded (10 requests/minute per IP). Please try again later."
+            }, status=429)
+            return True
+
         email = body.get("email", "")
         dev_name = body.get("device_name", "")
         id_token = body.get("id_token", "")
         res = pairing_manager.request_pairing_from_mobile(email, dev_name, id_token)
-        handler.respond_json(res)
+        status_code = 200 if res.get("success") else 400
+        handler.respond_json(res, status=status_code)
         return True
 
     elif path == "/api/remote/pairing/verify":
+        ip = get_client_ip(handler)
+        if not check_ip_rate_limit(ip):
+            handler.respond_json({
+                "success": False,
+                "error": "Too Many Requests: Rate limit exceeded (10 requests/minute per IP). Please try again later."
+            }, status=429)
+            return True
+
         email = body.get("email", "")
         code = body.get("code", "")
         dev_name = body.get("device_name", "")
         res = pairing_manager.verify_and_pair_from_mobile(email, code, dev_name)
-        handler.respond_json(res)
+        status_code = 200 if res.get("success") else 400
+        handler.respond_json(res, status=status_code)
         return True
 
     # 2. DISPATCH COMMAND (Cần Session Token trong Header hoặc Body)
@@ -241,8 +302,15 @@ def handle_remote_post(handler, path, body):
             }, status=401)
             return True
 
-        if not cid or (not prompt and not image_base64):
-            handler.respond_json({"success": False, "error": "Thiếu conversation_id hoặc nội dung lệnh"})
+        if not is_valid_conversation_id(cid):
+            handler.respond_json({
+                "success": False,
+                "error": "Invalid conversation_id: Format must match ^[A-Za-z0-9_-]{1,128}$"
+            }, status=400)
+            return True
+
+        if not prompt and not image_base64:
+            handler.respond_json({"success": False, "error": "Thiếu nội dung chỉ thị của lệnh"}, status=400)
             return True
 
         res = dispatch_command_to_agent(cid, prompt, dev.get("email", ""), image_base64=image_base64, image_name=image_name)
@@ -254,13 +322,19 @@ def handle_remote_post(handler, path, body):
         # Nếu hủy từ PC localhost theo email:
         if is_local_request(handler):
             email = body.get("email", "")
-            if email:
-                ok = pairing_manager.revoke_device_by_email(email)
-                handler.respond_json({"success": ok, "message": f"Đã hủy quyền thiết bị {email}"})
+            if not is_valid_email(email):
+                handler.respond_json({"success": False, "error": "Email không đúng định dạng hợp lệ!"}, status=400)
                 return True
+            ok = pairing_manager.revoke_device_by_email(email)
+            handler.respond_json({"success": ok, "message": f"Đã hủy quyền thiết bị {email}"})
+            return True
 
-        # Nếu thiết bị tự hủy phiên của chính nó:
+        # Nếu hủy từ thiết bị di động từ xa: chỉ được hủy CHÍNH token của thiết bị đó
         token = extract_session_token(handler) or body.get("session_token", "")
+        if not token:
+            handler.respond_json({"success": False, "error": "Unauthorized: Yêu cầu token thiết bị"}, status=401)
+            return True
+
         ok = pairing_manager.revoke_device(token)
         handler.respond_json({"success": ok, "message": "Đã ngắt kết nối thiết bị"})
         return True

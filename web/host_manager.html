@@ -327,6 +327,16 @@
   </div>
 
   <script>
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     async function refreshData() {
       try {
         const res = await fetch('/api/remote/pairing/pending');
@@ -338,13 +348,15 @@
         if (data.pending_requests && data.pending_requests.length > 0) {
           pBadge.innerText = `${data.pending_requests.length} Yêu cầu`;
           pCont.innerHTML = data.pending_requests.map(r => {
-            const pCode = r.pairing_code || r.code || "";
-            const timeDisplay = r.time_str || (r.created_at ? r.created_at.split('T')[1].substring(0,8) : "Vừa xong");
+            const pCode = escapeHtml(r.pairing_code || r.code || "");
+            const pEmail = escapeHtml(r.email || "");
+            const pDev = escapeHtml(r.device_name || "Mobile");
+            const timeDisplay = escapeHtml(r.time_str || (r.created_at ? r.created_at.split('T')[1].substring(0,8) : "Vừa xong"));
             return `
             <div class="request-box">
               <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px;">
-                <span style="color:#ffffff; font-weight:700;">👤 ${r.email}</span>
-                <span style="font-size:11px; color:var(--text-muted);">${r.device_name || 'Mobile'}</span>
+                <span style="color:#ffffff; font-weight:700;">👤 ${pEmail}</span>
+                <span style="font-size:11px; color:var(--text-muted);">${pDev}</span>
               </div>
               <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">
                 Cung cấp mã 6 chữ số này cho thiết bị để xác nhận:
@@ -371,14 +383,18 @@
         const dBadge = document.getElementById('deviceCountBadge');
         if (data.paired_devices && data.paired_devices.length > 0) {
           dBadge.innerText = `${data.paired_devices.length} Thiết bị`;
-          tBody.innerHTML = data.paired_devices.map(d => `
+          tBody.innerHTML = data.paired_devices.map(d => {
+            const dEmail = escapeHtml(d.email || "");
+            const dDev = escapeHtml(d.device_name || "Mobile");
+            return `
             <tr>
-              <td><strong style="color:#ffffff;">📱 ${d.device_name || 'Mobile'}</strong></td>
-              <td><span style="color:var(--accent-lime); font-family: 'JetBrains Mono', monospace;">${d.email}</span></td>
+              <td><strong style="color:#ffffff;">📱 ${dDev}</strong></td>
+              <td><span style="color:var(--accent-lime); font-family: 'JetBrains Mono', monospace;">${dEmail}</span></td>
               <td><span style="color:var(--text-muted); font-size:11.5px;">Toàn quyền Agent</span></td>
-              <td><button class="btn-revoke" onclick="revokeDevice('${d.email}')">Ngắt kết nối</button></td>
+              <td><button class="btn-revoke" data-email="${dEmail}">Ngắt kết nối</button></td>
             </tr>
-          `).join('');
+            `;
+          }).join('');
         } else {
           dBadge.innerText = `0 Thiết bị`;
           tBody.innerHTML = `<tr><td colspan="4" class="empty-state">Chưa có thiết bị nào ghép nối.</td></tr>`;
@@ -391,22 +407,29 @@
         const cmdBadge = document.getElementById('commandsCountBadge');
         if (cmdData.logs && cmdData.logs.length > 0) {
           cmdBadge.innerText = `${cmdData.logs.length} Lệnh gần nhất`;
-          cmdCont.innerHTML = cmdData.logs.map(c => `
+          cmdCont.innerHTML = cmdData.logs.map(c => {
+            const cAgent = escapeHtml(c.agent_name || "Agent");
+            const cPrompt = escapeHtml(c.prompt || "");
+            const cEmail = escapeHtml(c.user_email || "");
+            const cTime = escapeHtml(c.timestamp || "");
+            const cReply = escapeHtml(c.reply_preview || c.reply || "Đang xử lý...");
+            return `
             <div style="background: var(--bg-inset); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 12px 14px; margin-bottom: 8px;">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                 <div>
                   <span style="background: rgba(200, 255, 0, 0.15); color: var(--accent-lime); border: 1px solid rgba(200, 255, 0, 0.3); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; margin-right: 8px;">
-                    ${c.agent_name}
+                    ${cAgent}
                   </span>
-                  <strong style="color: #ffffff; font-size: 13.5px;">"${c.prompt}"</strong>
+                  <strong style="color: #ffffff; font-size: 13.5px;">"${cPrompt}"</strong>
                 </div>
-                <span style="font-size: 11px; color: var(--text-dim);">${c.timestamp} • ${c.user_email}</span>
+                <span style="font-size: 11px; color: var(--text-dim);">${cTime} • ${cEmail}</span>
               </div>
               <div style="font-size: 12.5px; color: var(--text-muted); line-height: 1.4; border-top: 1px dashed var(--border-subtle); padding-top: 6px; margin-top: 4px; white-space: pre-wrap;">
-                ${c.reply_preview || "Đang xử lý..."}
+                ${cReply}
               </div>
             </div>
-          `).join('');
+            `;
+          }).join('');
         } else {
           cmdBadge.innerText = "Live Feed";
           cmdCont.innerHTML = `<div class="empty-state">Chưa có lệnh nào được gửi từ điện thoại.</div>`;
@@ -415,6 +438,19 @@
         console.error(e);
       }
     }
+
+    // Event delegation for device revocation via data-email
+    document.addEventListener('DOMContentLoaded', () => {
+      const tableBody = document.getElementById('devicesTableBody');
+      if (tableBody) {
+        tableBody.addEventListener('click', (e) => {
+          const btn = e.target.closest('.btn-revoke');
+          if (btn && btn.dataset.email) {
+            revokeDevice(btn.dataset.email);
+          }
+        });
+      }
+    });
 
     async function revokeDevice(email) {
       if (!confirm(`Bạn có chắc muốn huỷ quyền điều khiển của: ${email}?`)) return;
@@ -451,7 +487,8 @@
         if (tData.success && tData.tunnel_url) {
           const directUrl = tData.remote_url || (tData.tunnel_url.replace(/\/$/, '') + '/remote');
           currentTunnelLink = directUrl;
-          document.getElementById('displayTunnelUrl').innerHTML = `🔗 <a href="${directUrl}" target="_blank" style="color:var(--accent-lime); text-decoration:none;">${directUrl}</a>`;
+          const safeUrl = escapeHtml(directUrl);
+          document.getElementById('displayTunnelUrl').innerHTML = `🔗 <a href="${encodeURI(directUrl)}" target="_blank" style="color:var(--accent-lime); text-decoration:none;">${safeUrl}</a>`;
           
           // Generate QR Code dynamically via SVG / image API
           const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(directUrl)}`;

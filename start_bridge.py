@@ -62,7 +62,19 @@ class BridgeRequestHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urlparse(self.path)
         path = parsed.path
-        content_len = int(self.headers.get("Content-Length", 0))
+        MAX_BODY_SIZE = 10 * 1024 * 1024  # 10 MB
+        try:
+            content_len = int(self.headers.get("Content-Length", 0))
+        except (ValueError, TypeError):
+            content_len = 0
+
+        if content_len > MAX_BODY_SIZE:
+            self.respond_json({
+                "success": False,
+                "error": "Payload Too Large: Request body exceeds 10 MB limit."
+            }, status=413)
+            return
+
         body_bytes = self.rfile.read(content_len) if content_len > 0 else b"{}"
         try:
             body = json.loads(body_bytes.decode("utf-8"))

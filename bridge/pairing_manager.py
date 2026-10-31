@@ -3,6 +3,8 @@ import sys
 import json
 import time
 import secrets
+import hashlib
+import re
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(BASE_DIR, "data")
@@ -13,7 +15,22 @@ os.makedirs(DATA_DIR, exist_ok=True)
 
 CODE_EXPIRY_SECONDS = 300  # 5 minutes
 MAX_FAILED_ATTEMPTS = 5
-TOKEN_EXPIRY_SECONDS = 86400 * 7  # 7 days
+TOKEN_IDLE_EXPIRY_SECONDS = 30 * 86400  # 30 days idle expiry
+
+# Strict RFC-compliant email regex
+EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$")
+
+def is_valid_email(email: str) -> bool:
+    if not email or not isinstance(email, str):
+        return False
+    email = email.strip()
+    if len(email) > 254:
+        return False
+    return bool(EMAIL_REGEX.match(email))
+
+def hash_token(raw_token: str) -> str:
+    """Returns SHA-256 hex digest of the raw session token."""
+    return hashlib.sha256(raw_token.strip().encode("utf-8")).hexdigest()
 
 class PairingManager:
     def __init__(self):
@@ -57,8 +74,10 @@ class PairingManager:
         Hết hạn sau 5 phút. Khóa nếu sai quá 5 lần.
         """
         email = str(email).strip().lower()
-        if not email or "@" not in email:
-            return {"success": False, "error": "Email không hợp lệ!"}
+        if not is_valid_email(email):
+            return {"success": False, "error": "Email không đúng định dạng hợp lệ!"}
+
+        device_name = str(device_name).strip()[:64] or "Mobile Device"
 
         # Cryptographically secure 6-digit code
         pairing_code = f"{secrets.randbelow(1000000):06d}"
@@ -66,7 +85,7 @@ class PairingManager:
 
         self.pending_requests[email] = {
             "email": email,
-            "device_name": device_name or "Mobile Device",
+            "device_name": device_name,
             "pairing_code": pairing_code,
             "requested_at": now,
             "expires_at": now + CODE_EXPIRY_SECONDS,
@@ -113,9 +132,9 @@ class PairingManager:
         self.load_devices()
         now = time.time()
         safe_list = []
-        for token, d in self.devices.items():
-            # Kiểm tra token còn hạn
-            if now - d.get("last_active", 0) > TOKEN_EXPIRY_SECONDS:
+        for thash, d in list(self.devices.items()):
+            # Kiểm tra token còn hạn idle (30 ngày)
+            if now - d.get("last_active", 0) > TOKEN_IDLE_EXPIRY_SECONDS:
                 continue
             safe_list.append({
                 "device_id": secrets.token_hex(4),
@@ -133,6 +152,9 @@ class PairingManager:
         Kiểm tra hạn 5 phút, giới hạn 5 lần thử sai chống brute-force.
         """
         email = str(email).strip().lower()
+        if not is_valid_email(email):
+            return {"success": False, "error": "Email không đúng định dạng hợp lệ!"}
+
         input_code = str(input_code).strip()
         self.load_pending_requests()
 
@@ -181,7 +203,8 @@ class PairingManager:
             }
 
         # Ghép nối thành công! Tạo session_token cryptographically secure
-        session_token = secrets.token_hex(32)
+        raw_session_token = secrets.token_hex(32)
+        token_hash = hash_token(raw_session_token)
         device_record = {
             "email": email,
             "device_name": device_name or req.get("device_name", "Android Phone"),
@@ -189,10 +212,11 @@ class PairingManager:
             "paired_time_str": time.strftime("%H:%M:%S %d/%m/%Y", time.localtime(now)),
             "last_active": now,
             "role": "admin",
-            "session_token": session_token
+            "token_hash": token_hash
         }
 
-        self.devices[session_token] = device_record
+        # Lưu trữ bằng SHA-256 HASH của token, không lưu raw token trên đĩa!
+        self.devices[token_hash] = device_record
         self.save_devices()
 
         # Xóa khỏi danh sách chờ ngay khi đã dùng
@@ -201,7 +225,7 @@ class PairingManager:
 
         return {
             "success": True,
-            "session_token": session_token,
+            "session_token": raw_session_token,
             "role": device_record["role"],
             "user": {
                 "email": email,
@@ -211,23 +235,41 @@ class PairingManager:
         }
 
     def validate_session(self, session_token: str):
-        """Kiểm tra session token hợp lệ và còn hạn (7 ngày)"""
-        if not session_token or session_token not in self.devices:
+        """Kiểm tra session token hợp lệ qua SHA-256 hash và còn hạn idle (30 ngày)"""
+        if not session_token or not isinstance(session_token, str):
             return None
-        dev = self.devices[session_token]
+        self.load_devices()
+        token_hash = hash_token(session_token)
+        dev = self.devices.get(token_hash)
+        
+        # Backward compatibility cho các bản ghi cũ chưa hash
+        if not dev and session_token in self.devices:
+            dev = self.devices.pop(session_token)
+            dev["token_hash"] = token_hash
+            self.devices[token_hash] = dev
+            self.save_devices()
+
+        if not dev:
+            return None
+
         now = time.time()
-        # Kiểm tra token hết hạn
-        if now - dev.get("last_active", dev.get("paired_at", 0)) > TOKEN_EXPIRY_SECONDS:
-            del self.devices[session_token]
+        last_active = dev.get("last_active", dev.get("paired_at", 0))
+        # 30 ngày idle expiry
+        if now - last_active > TOKEN_IDLE_EXPIRY_SECONDS:
+            del self.devices[token_hash]
             self.save_devices()
             return None
+
         dev["last_active"] = now
         self.save_devices()
         return dev
 
     def revoke_device_by_email(self, email: str):
         """Hủy quyền thiết bị theo email (chỉ cho PC Host)"""
+        if not is_valid_email(email):
+            return False
         email = email.strip().lower()
+        self.load_devices()
         to_del = [tok for tok, d in self.devices.items() if d.get("email", "").lower() == email]
         for tok in to_del:
             del self.devices[tok]
@@ -238,6 +280,14 @@ class PairingManager:
 
     def revoke_device(self, session_token: str):
         """Hủy quyền thiết bị bằng session_token"""
+        if not session_token:
+            return False
+        self.load_devices()
+        token_hash = hash_token(session_token)
+        if token_hash in self.devices:
+            del self.devices[token_hash]
+            self.save_devices()
+            return True
         if session_token in self.devices:
             del self.devices[session_token]
             self.save_devices()
