@@ -1,0 +1,58 @@
+test_no_endpoint_leaks_session_token (test_security.BridgeSecurityTests.test_no_endpoint_leaks_session_token) ... ok
+test_no_wildcard_cors_and_body_limit (test_security.BridgeSecurityTests.test_no_wildcard_cors_and_body_limit) ... C:\Users\Admin\AppData\Local\Python\pythoncore-3.14-64\Lib\tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 413: 'Content Too Large'>
+  _warnings.warn(self.warn_message, ResourceWarning)
+ok
+test_pairing_end_to_end_and_token_works (test_security.BridgeSecurityTests.test_pairing_end_to_end_and_token_works) ... ok
+test_pc_endpoints_forbidden_through_tunnel (test_security.BridgeSecurityTests.test_pc_endpoints_forbidden_through_tunnel) ... C:\Users\Admin\AppData\Local\Python\pythoncore-3.14-64\Lib\tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 403: 'Forbidden'>
+  _warnings.warn(self.warn_message, ResourceWarning)
+ok
+test_rate_limit (test_security.BridgeSecurityTests.test_rate_limit) ... C:\Users\Admin\AppData\Local\Python\pythoncore-3.14-64\Lib\tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 429: 'Too Many Requests'>
+  _warnings.warn(self.warn_message, ResourceWarning)
+ok
+test_read_endpoints_require_token (test_security.BridgeSecurityTests.test_read_endpoints_require_token) ... C:\Users\Admin\AppData\Local\Python\pythoncore-3.14-64\Lib\tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 401: 'Unauthorized'>
+  _warnings.warn(self.warn_message, ResourceWarning)
+C:\Users\Admin\AppData\Local\Python\pythoncore-3.14-64\Lib\tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 400: 'Bad Request'>
+  _warnings.warn(self.warn_message, ResourceWarning)
+ok
+test_revoke_by_device_id (test_security.BridgeSecurityTests.test_revoke_by_device_id) ... ok
+test_sixth_attempt_fails_even_with_right_code (test_security.BridgeSecurityTests.test_sixth_attempt_fails_even_with_right_code) ... ok
+test_code_format (test_security.PairingManagerUnitTests.test_code_format) ... ok
+test_expired_code_fails (test_security.PairingManagerUnitTests.test_expired_code_fails) ... ok
+test_expired_session_fails (test_security.PairingManagerUnitTests.test_expired_session_fails) ... ok
+test_legacy_file_migrated_to_hash (test_security.PairingManagerUnitTests.test_legacy_file_migrated_to_hash) ... ok
+test_approve_destructive_requires_confirmation_428 (test_v130.TestAgentWatcherUnit.test_approve_destructive_requires_confirmation_428)
+Item 4: approve on an is_destructive item requires confirm_destructive: true, else 428. ... ok
+test_approve_non_waiting_returns_409 (test_v130.TestAgentWatcherUnit.test_approve_non_waiting_returns_409)
+Item 3: Only send when agent is in waiting state, never mid-run. ... ok
+test_approve_reject_fails_both_returns_502_and_reverts_status (test_v130.TestAgentWatcherUnit.test_approve_reject_fails_both_returns_502_and_reverts_status)
+Item 1: If both HandleCascadeUserInteraction and fallback fail, revert item status to pending and return 502. ... ok
+test_approve_reject_stale_step_moves_past_409 (test_v130.TestAgentWatcherUnit.test_approve_reject_stale_step_moves_past_409)
+Item 3: Step index binding and stale step detection. ... ok
+test_destructive_command_detection_extended (test_v130.TestAgentWatcherUnit.test_destructive_command_detection_extended) ... ok
+test_emit_event_includes_pending_id_and_dedupes (test_v130.TestAgentWatcherUnit.test_emit_event_includes_pending_id_and_dedupes)
+Item 2: emit_event must include pending_id for approval_needed that exists in /pending. ... ok
+test_prune_items_older_than_1h (test_v130.TestAgentWatcherUnit.test_prune_items_older_than_1h)
+Item 5: Prune pending items older than 1 hour. ... ok
+test_transcript_tail_reading (test_v130.TestAgentWatcherUnit.test_transcript_tail_reading)
+Item 6: Watcher reads only the tail of transcript file. ... ok
+test_approve_reject_non_existent_step_returns_409 (test_v130.TestV130HttpBridge.test_approve_reject_non_existent_step_returns_409) ... C:\Users\Admin\AppData\Local\Python\pythoncore-3.14-64\Lib\tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 409: 'Conflict'>
+  _warnings.warn(self.warn_message, ResourceWarning)
+ok
+test_drawer_tree_escapes_special_characters_in_title (test_v130.TestV130HttpBridge.test_drawer_tree_escapes_special_characters_in_title)
+Item 3: Test that conversation title containing ' " < > is properly escaped in mobile_app.html data-* attributes. ... ok
+test_escaping_and_data_attributes (test_v130.TestV130HttpBridge.test_escaping_and_data_attributes)
+Item 7: jsAttr escaper & data-* attributes in mobile_app.html. ... ok
+test_events_and_pending_with_token (test_v130.TestV130HttpBridge.test_events_and_pending_with_token) ... ok
+test_long_poll_timeout_validation (test_v130.TestV130HttpBridge.test_long_poll_timeout_validation)
+Item 5: Reject non-finite or invalid timeout. ... C:\Users\Admin\AppData\Local\Python\pythoncore-3.14-64\Lib\tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 400: 'Bad Request'>
+  _warnings.warn(self.warn_message, ResourceWarning)
+ok
+test_new_endpoints_require_auth (test_v130.TestV130HttpBridge.test_new_endpoints_require_auth) ... C:\Users\Admin\AppData\Local\Python\pythoncore-3.14-64\Lib\tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 401: 'Unauthorized'>
+  _warnings.warn(self.warn_message, ResourceWarning)
+ok
+test_stop_invalid_cid_returns_400 (test_v130.TestV130HttpBridge.test_stop_invalid_cid_returns_400) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 1.556s
+
+OK

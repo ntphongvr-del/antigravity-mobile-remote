@@ -4,17 +4,45 @@ import shutil
 import zipfile
 import subprocess
 
-JAVA_HOME = os.environ.get("JAVA_HOME", r"C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot")
-SDK_ROOT = os.environ.get("ANDROID_HOME", r"C:\Android\sdk")
-BUILD_TOOLS = os.path.join(SDK_ROOT, "build-tools", "34.0.0") if os.path.exists(SDK_ROOT) else ""
-PLATFORM = os.path.join(SDK_ROOT, "platforms", "android-34") if os.path.exists(SDK_ROOT) else ""
-ANDROID_JAR = os.path.join(PLATFORM, "android.jar") if PLATFORM else ""
+JAVA_HOME = os.environ.get("JAVA_HOME")
+SDK_ROOT = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 BUILD_DIR = os.path.join(APP_DIR, "build")
 OUTPUT_APK = os.path.join(APP_DIR, "Antigravity_Remote.apk")
 
 def build():
+    if not JAVA_HOME or not os.path.exists(JAVA_HOME):
+        print("[ERROR] JAVA_HOME environment variable is not set or directory does not exist.", file=sys.stderr)
+        print("Please set JAVA_HOME before running build_apk.py (e.g. export JAVA_HOME=/path/to/jdk).", file=sys.stderr)
+        sys.exit(1)
+
+    if not SDK_ROOT or not os.path.exists(SDK_ROOT):
+        print("[ERROR] ANDROID_HOME environment variable is not set or directory does not exist.", file=sys.stderr)
+        print("Please set ANDROID_HOME before running build_apk.py (e.g. export ANDROID_HOME=/path/to/android-sdk).", file=sys.stderr)
+        sys.exit(1)
+
+    build_tools_root = os.path.join(SDK_ROOT, "build-tools")
+    build_tool_versions = sorted(os.listdir(build_tools_root)) if os.path.exists(build_tools_root) else []
+    if not build_tool_versions:
+        print("[ERROR] No build-tools found in ANDROID_HOME.", file=sys.stderr)
+        sys.exit(1)
+    BUILD_TOOLS = os.path.join(build_tools_root, build_tool_versions[-1])
+
+    platforms_root = os.path.join(SDK_ROOT, "platforms")
+    platform_versions = sorted(os.listdir(platforms_root)) if os.path.exists(platforms_root) else []
+    if not platform_versions:
+        print("[ERROR] No platforms found in ANDROID_HOME.", file=sys.stderr)
+        sys.exit(1)
+    PLATFORM = os.path.join(platforms_root, platform_versions[-1])
+    ANDROID_JAR = os.path.join(PLATFORM, "android.jar")
+
+    ks_pass = os.environ.get("AMR_KEYSTORE_PASSWORD")
+    if not ks_pass:
+        print("[ERROR] AMR_KEYSTORE_PASSWORD environment variable is not set.", file=sys.stderr)
+        print("Please set AMR_KEYSTORE_PASSWORD before building the APK.", file=sys.stderr)
+        sys.exit(1)
+
     shutil.rmtree(BUILD_DIR, ignore_errors=True)
     os.makedirs(os.path.join(BUILD_DIR, "gen"), exist_ok=True)
     os.makedirs(os.path.join(BUILD_DIR, "bin"), exist_ok=True)
@@ -24,11 +52,11 @@ def build():
     env["JAVA_HOME"] = JAVA_HOME
     env["PATH"] = os.path.join(JAVA_HOME, "bin") + ";" + BUILD_TOOLS + ";" + env["PATH"]
 
-    aapt2 = os.path.join(BUILD_TOOLS, "aapt2.exe")
-    zipalign = os.path.join(BUILD_TOOLS, "zipalign.exe")
-    apksigner = os.path.join(BUILD_TOOLS, "apksigner.bat")
-    d8 = os.path.join(BUILD_TOOLS, "d8.bat")
-    javac = os.path.join(JAVA_HOME, "bin", "javac.exe")
+    aapt2 = os.path.join(BUILD_TOOLS, "aapt2.exe" if os.name == "nt" else "aapt2")
+    zipalign = os.path.join(BUILD_TOOLS, "zipalign.exe" if os.name == "nt" else "zipalign")
+    apksigner = os.path.join(BUILD_TOOLS, "apksigner.bat" if os.name == "nt" else "apksigner")
+    d8 = os.path.join(BUILD_TOOLS, "d8.bat" if os.name == "nt" else "d8")
+    javac = os.path.join(JAVA_HOME, "bin", "javac.exe" if os.name == "nt" else "javac")
 
     # 1. Compile resources
     print("1. Compiling resources...")
@@ -54,7 +82,7 @@ def build():
         for f in files:
             if f.endswith(".java"):
                 java_files.append(os.path.join(root, f))
-    
+
     bin_dir = os.path.join(BUILD_DIR, "bin")
     subprocess.check_call([javac, "-encoding", "UTF-8", "-cp", ANDROID_JAR, "-d", bin_dir] + java_files, env=env)
 
@@ -83,11 +111,28 @@ def build():
 
     # 7. Sign APK
     print("7. Signing APK...")
-    keystore = os.path.join(APP_DIR, "app.keystore")
+    keystore = os.environ.get("AMR_KEYSTORE_PATH", os.path.expanduser(r"~/.antigravity_mobile/release.keystore"))
+
+    if not os.path.exists(keystore):
+        os.makedirs(os.path.dirname(keystore), exist_ok=True)
+        keytool = os.path.join(JAVA_HOME, "bin", "keytool.exe" if os.name == "nt" else "keytool")
+        print("Generating new release key (out of repo)...")
+        subprocess.check_call([
+            keytool, "-genkeypair",
+            "-keystore", keystore,
+            "-alias", "antigravity_release",
+            "-keyalg", "RSA",
+            "-keysize", "2048",
+            "-validity", "10000",
+            "-storepass", ks_pass,
+            "-keypass", ks_pass,
+            "-dname", "CN=Antigravity, OU=Mobile, O=Remote, L=Local, S=State, C=US"
+        ], env=env)
+
     subprocess.check_call([
         apksigner, "sign",
         "--ks", keystore,
-        "--ks-pass", "pass:antigravity",
+        "--ks-pass", f"pass:{ks_pass}",
         "--out", OUTPUT_APK,
         aligned_apk
     ], env=env)

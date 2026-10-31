@@ -17,6 +17,7 @@
 
 ## ✨ Key Features
 
+- 🔔 **Notify & Approve from Phone (New in v1.3.0):** User gives a task from the phone, locks the screen, and gets a phone notification when (a) the agent finishes a turn, (b) the agent is waiting for user approval (command, file diff), or (c) the agent errors. From the notification/app, users can Approve, Reject, or Stop running cascades with strict safeguards for destructive commands.
 - 📷 **Instant QR Code Pairing (New in v1.1):** Auto-renders an ASCII QR code in your PC terminal and a live dynamic QR in the Host Manager (`/host`). Just scan with your phone camera to pair immediately—zero typing required even when tunnel URLs rotate!
 - 📱 **Native Android APK (~41 KB):** Microscopic footprint, instant launch, zero battery drain. Features built-in server URL persistence and seamless server switching.
 - 🌐 **Cross-Platform PWA:** Works out-of-the-box on iOS (Safari) and Android (Chrome) without installation. Supports "Add to Home Screen" for a full-screen standalone experience.
@@ -108,21 +109,26 @@ python build_apk.py
 ```text
 antigravity-mobile-remote/
 ├── bridge/                       # Core Bridge Server running on PC
+│   ├── agent_watcher.py         # Background state watcher & pending approval manager
 │   ├── antigravity_sync.py      # Conversation trajectory & workspace scanner
 │   ├── pairing_manager.py       # Session token & device pairing authentication
 │   ├── remote_routes.py         # HTTP REST & SSE streaming endpoints
 │   └── rpc_client.py            # Connect-RPC client for LanguageServerService
+├── docs/
+│   └── RPC_NOTES.md             # Antigravity Connect-RPC inspection notes
 ├── web/                          # Mobile Web UI & Assets
 │   ├── host_manager.html        # PC-side pairing management & QR display
 │   ├── marked.min.js            # High-performance Markdown renderer
-│   ├── mobile_app.html          # Cyberpunk dark responsive mobile interface
+│   ├── mobile_app.html          # Cyberpunk dark responsive mobile interface (Pending & Approve UI)
 │   └── qrcode.png               # Quick pairing QR code asset
 ├── android/                      # Native Android Client
 │   ├── res/                     # High-DPI icons, themes, layouts
-│   ├── src/                     # Lightweight Java WebView wrapper
+│   ├── src/                     # Lightweight Java WebView wrapper & AgentNotificationService
 │   ├── AndroidManifest.xml      # Hardware acceleration & network permissions
 │   ├── build_apk.py             # Zero-Gradle automated build toolchain
-│   └── Antigravity_Remote.apk   # Pre-compiled release APK (~41 KB)
+│   └── Antigravity_Remote.apk   # Pre-compiled release APK (~48 KB)
+├── tests/                        # Comprehensive security & v1.3.0 test suites
+├── CHANGELOG.md                  # Release version history
 ├── start_bridge.py               # Main entrypoint for bridge & tunnel manager
 ├── run_bridge.bat                # 1-click Windows starter script
 ├── requirements.txt              # Python requirements

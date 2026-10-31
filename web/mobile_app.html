@@ -600,6 +600,203 @@
     .btn-action:hover {
       background: var(--accent-lime-hover);
     }
+
+    /* V1.3.0: PENDING APPROVALS, STATUS DOTS, AND STOP CASCADE */
+    .btn-stop {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid #ef4444;
+      color: #ef4444;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s;
+    }
+    .btn-stop:hover {
+      background: #ef4444;
+      color: #ffffff;
+    }
+    .nav-tabs {
+      display: flex;
+      background: var(--bg-inset);
+      border-radius: 7px;
+      padding: 2px;
+      border: 1px solid var(--border-subtle);
+      gap: 2px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--bg-surface);
+      color: var(--accent-lime);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+    .badge {
+      background: #eab308;
+      color: #000;
+      font-size: 10px;
+      font-weight: 800;
+      border-radius: 10px;
+      padding: 1px 5px;
+      line-height: 1.2;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .status-running {
+      background: #22c55e;
+      box-shadow: 0 0 6px #22c55e;
+      animation: pulse-dot 1.5s infinite;
+    }
+    .status-waiting_approval {
+      background: #eab308;
+      box-shadow: 0 0 6px #eab308;
+      animation: pulse-dot 1s infinite;
+    }
+    .status-error {
+      background: #ef4444;
+      box-shadow: 0 0 5px #ef4444;
+    }
+    .status-done {
+      background: #64748b;
+    }
+    @keyframes pulse-dot {
+      0% { opacity: 0.5; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.2); }
+      100% { opacity: 0.5; transform: scale(0.9); }
+    }
+    .pending-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .pending-card {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .pending-card.destructive {
+      border-color: rgba(239, 68, 68, 0.4);
+      background: rgba(239, 68, 68, 0.04);
+    }
+    .pending-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+    .pending-title {
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cmd-preview {
+      background: #030608;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 8px 10px;
+      color: #86efac;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .btn-row-action {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .btn-approve {
+      flex: 1;
+      height: 36px;
+      background: #22c55e;
+      color: #03080a;
+      font-weight: 700;
+      font-size: 12.5px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .btn-reject {
+      flex: 1;
+      height: 36px;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid #ef4444;
+      color: #ef4444;
+      font-weight: 700;
+      font-size: 12.5px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .toast-banner {
+      position: fixed;
+      top: 56px;
+      left: 10px;
+      right: 10px;
+      z-index: 300;
+      background: rgba(10, 18, 22, 0.96);
+      border: 1px solid var(--accent-lime);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.7);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      backdrop-filter: blur(8px);
+      animation: slide-down 0.25s ease-out;
+    }
+    @keyframes slide-down {
+      from { transform: translateY(-20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    input:checked + #toggleSlider {
+      background-color: var(--accent-lime);
+    }
+    #toggleSlider:before {
+      position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: #03080a; transition: .3s; border-radius: 50%;
+    }
+    input:checked + #toggleSlider:before {
+      transform: translateX(16px);
+    }
   </style>
 </head>
 <body>
@@ -624,10 +821,48 @@
     </div>
 
     <div class="topbar-right">
+      <button id="btnStopCascade" class="btn-stop" onclick="stopRunningCascade()" title="Dừng Agent đang chạy" style="display: none;">
+        ⏹ Dừng
+      </button>
+      <div class="nav-tabs">
+        <button id="tabChatBtn" class="tab-btn active" onclick="switchTab('chat')">💬 Chat</button>
+        <button id="tabPendingBtn" class="tab-btn" onclick="switchTab('pending')">
+          ⚡ Cần duyệt <span id="pendingBadge" class="badge" style="display: none;">0</span>
+        </button>
+      </div>
       <div class="agent-selector-pill" onclick="toggleDrawer()" title="Bấm để đổi Agent">
-        <span id="topAgentTitle" style="font-weight: 700; font-size: 13px; color: var(--accent-lime); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">X 7 Acc</span>
+        <span id="topAgentTitle" style="font-weight: 700; font-size: 13px; color: var(--accent-lime); max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Agent</span>
         <span style="font-size: 9px; color: var(--accent-lime); opacity: 0.85;">▼</span>
         <span id="topAgentFolder" style="display: none;"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST BANNER (IN-PAGE NOTIFICATIONS) -->
+  <div id="toastBanner" class="toast-banner" style="display: none;">
+    <div style="flex: 1; overflow: hidden;">
+      <div id="toastTitle" style="font-weight: 700; font-size: 12.5px; color: var(--accent-lime);"></div>
+      <div id="toastSummary" style="font-size: 11.5px; color: #cbd5e1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></div>
+    </div>
+    <div style="display: flex; gap: 6px; align-items: center;">
+      <button onclick="viewPendingFromToast()" style="background: var(--accent-lime); color: #000; border: none; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 5px; cursor: pointer;">Xem</button>
+      <button onclick="dismissToast()" style="background: none; border: none; color: #888; font-size: 14px; cursor: pointer;">✕</button>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRM DESTRUCTIVE COMMAND -->
+  <div id="destructiveModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(6px); z-index: 500; align-items: center; justify-content: center; padding: 20px;">
+    <div style="background: #0d1518; border: 1.5px solid #ef4444; border-radius: 14px; max-width: 380px; width: 100%; padding: 20px; box-shadow: 0 10px 30px rgba(239, 68, 68, 0.25);">
+      <div style="color: #ef4444; font-weight: 700; font-size: 15px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+        ⚠️ XÁC NHẬN LỆNH NGUY HIỂM
+      </div>
+      <p style="font-size: 12.5px; color: #cbd5e1; margin-bottom: 12px; line-height: 1.45;">
+        Lệnh này có thể xóa tệp, định dạng hoặc ghi đè Git vĩnh viễn trên máy tính của bạn. Bạn có chắc chắn muốn thực thi không?
+      </p>
+      <pre id="modalDestructiveCmd" class="cmd-preview" style="border-color: rgba(239, 68, 68, 0.4); margin-bottom: 16px;"></pre>
+      <div style="display: flex; gap: 10px;">
+        <button onclick="closeDestructiveModal()" style="flex: 1; height: 38px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); border-radius: 7px; color: #fff; font-weight: 600; cursor: pointer;">Hủy bỏ</button>
+        <button id="modalConfirmBtn" style="flex: 1; height: 38px; background: #ef4444; border: none; border-radius: 7px; color: #fff; font-weight: 700; cursor: pointer;">Xác nhận duyệt</button>
       </div>
     </div>
   </div>
@@ -646,12 +881,21 @@
         <!-- Synced dynamically from PC -->
       </div>
     </div>
-    <div class="drawer-footer">
-      <span id="footerUser" style="overflow: hidden; text-overflow: ellipsis; max-width: 190px; color: #4ade80; display: inline-flex; align-items: center; gap: 6px; font-weight: 500; font-size: 12px;">
-        <span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 6px rgba(74, 222, 128, 0.6);"></span>
-        Đã kết nối với PC
-      </span>
-      <button style="background: none; border: none; color: #ef4444; cursor: pointer; font-size: 12px;" onclick="disconnect()">Đổi PC</button>
+    <div class="drawer-footer" style="flex-direction: column; align-items: stretch; gap: 8px;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 11.5px; color: var(--text-muted);">Thông báo ngầm (Phone):</span>
+        <label style="position: relative; display: inline-block; width: 36px; height: 20px;">
+          <input type="checkbox" id="toggleBgNotifs" onchange="onToggleBgNotifs(this.checked)" checked style="opacity: 0; width: 0; height: 0;">
+          <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #2e3842; transition: .3s; border-radius: 20px;" id="toggleSlider"></span>
+        </label>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-subtle); padding-top: 8px;">
+        <span id="footerUser" style="overflow: hidden; text-overflow: ellipsis; max-width: 190px; color: #4ade80; display: inline-flex; align-items: center; gap: 6px; font-weight: 500; font-size: 12px;">
+          <span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 6px rgba(74, 222, 128, 0.6);"></span>
+          Đã kết nối với PC
+        </span>
+        <button style="background: none; border: none; color: #ef4444; cursor: pointer; font-size: 12px;" onclick="disconnect()">Đổi PC</button>
+      </div>
     </div>
   </div>
 
@@ -692,24 +936,33 @@
     </div>
   </div>
 
-  <!-- VIEW 2: CHAT CONSOLE VIEW -->
+  <!-- VIEW 2: CHAT CONSOLE / PENDING APPROVALS VIEW -->
   <div id="chatView" style="display: none; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;">
     
-    <!-- MAIN CARD WRAPPER - TẬP TRUNG TOÀN BỘ KHÔNG GIAN CHO KHUNG CHAT -->
+    <!-- MAIN CARD WRAPPER -->
     <div class="main-wrapper">
       <div class="surface-card">
         
-        <!-- CHAT MESSAGES (FULL MÀN HÌNH ĐỂ ĐỌC ĐƯỢC NHIỀU THÔNG TIN) -->
-        <div class="chat-container" id="chatMessages">
-          <!-- Dynamically populated from transcript.jsonl -->
+        <!-- TAB 1: CHAT MESSAGES -->
+        <div id="chatTabContent" style="display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;">
+          <div class="chat-container" id="chatMessages">
+            <!-- Dynamically populated from transcript.jsonl -->
+          </div>
+
+          <!-- INPUT BAR -->
+          <div class="input-bar">
+            <input type="text" id="promptInput" class="chat-input" placeholder="" onkeydown="if(event.key==='Enter') sendPrompt()">
+            <button class="btn-send" onclick="sendPrompt()" title="Gửi yêu cầu">
+              ➤
+            </button>
+          </div>
         </div>
 
-        <!-- INPUT BAR - RỘNG RÃI TỐI ĐA -->
-        <div class="input-bar">
-          <input type="text" id="promptInput" class="chat-input" placeholder="" onkeydown="if(event.key==='Enter') sendPrompt()">
-          <button class="btn-send" onclick="sendPrompt()" title="Gửi yêu cầu">
-            ➤
-          </button>
+        <!-- TAB 2: PENDING APPROVALS -->
+        <div id="pendingTabContent" style="display: none; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;">
+          <div class="pending-container" id="pendingList">
+            <!-- Dynamically loaded from /api/remote/pending -->
+          </div>
         </div>
 
       </div>
@@ -736,6 +989,27 @@
     let userEmail = localStorage.getItem('anti_user_email') || '';
     let currentConvoId = localStorage.getItem('anti_current_convo_id') || '824e5991-56df-4531-9b47-74d9661c70e0';
     let cachedTreeData = null;
+    let activeTab = 'chat';
+    let lastEventId = '';
+    let pendingApprovalsList = [];
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function jsAttr(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/'/g, '&#39;')
+        .replace(/"/g, '&quot;')
+        .replace(/\\/g, '&#92;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
 
     function toggleDrawer() {
       const d = document.getElementById('drawer');
@@ -750,26 +1024,63 @@
       }
     }
 
+    function switchTab(tab) {
+      activeTab = tab;
+      const chatBtn = document.getElementById('tabChatBtn');
+      const pendingBtn = document.getElementById('tabPendingBtn');
+      const chatContent = document.getElementById('chatTabContent');
+      const pendingContent = document.getElementById('pendingTabContent');
+
+      if (tab === 'chat') {
+        chatBtn.classList.add('active');
+        pendingBtn.classList.remove('active');
+        chatContent.style.display = 'flex';
+        pendingContent.style.display = 'none';
+      } else {
+        chatBtn.classList.remove('active');
+        pendingBtn.classList.add('active');
+        chatContent.style.display = 'none';
+        pendingContent.style.display = 'flex';
+        loadPendingApprovals();
+      }
+    }
+
     async function checkAuth() {
       if (sessionToken && userEmail) {
         document.getElementById('pairingView').style.display = 'none';
         document.getElementById('chatView').style.display = 'flex';
         const footerUser = document.getElementById('footerUser');
         if (footerUser) footerUser.innerHTML = `<span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 6px rgba(74, 222, 128, 0.6);"></span> Đã kết nối với PC`;
-        const navUserLabel = document.getElementById('navUserLabel');
-        if (navUserLabel) navUserLabel.innerText = userEmail.split('@')[0];
-        const avatarText = document.getElementById('avatarText');
-        if (avatarText) avatarText.innerText = userEmail.charAt(0).toUpperCase();
 
         const savedTitle = localStorage.getItem('anti_current_convo_title');
         const savedFolder = localStorage.getItem('anti_current_convo_folder');
         if (savedTitle) document.getElementById('topAgentTitle').innerText = savedTitle;
         if (savedFolder) document.getElementById('topAgentFolder').innerText = `Thư mục: ${savedFolder}`;
 
+        // Notify AndroidBridge if running inside Android APK
+        if (window.AndroidBridge && window.AndroidBridge.setSessionAuth) {
+          try {
+            window.AndroidBridge.setSessionAuth(API_BASE, sessionToken);
+            if (window.AndroidBridge.isNotificationEnabled) {
+              const chk = document.getElementById('toggleBgNotifs');
+              if (chk) chk.checked = window.AndroidBridge.isNotificationEnabled();
+            }
+          } catch (e) {}
+        }
+
         loadConversationsTree();
         loadConversationChat(currentConvoId);
+        loadPendingApprovals();
+        startEventLongPoll();
+
         // Tự động đồng bộ cây thư mục & ghim từ PC mỗi 15 giây
         setInterval(loadConversationsTree, 15000);
+      }
+    }
+
+    function onToggleBgNotifs(checked) {
+      if (window.AndroidBridge && window.AndroidBridge.toggleNotifications) {
+        window.AndroidBridge.toggleNotifications(checked);
       }
     }
 
@@ -855,6 +1166,14 @@
         if (!json.success) return;
         cachedTreeData = json.data;
         renderDrawerTree(cachedTreeData);
+
+        // Update stop button visibility for current conversation
+        const states = cachedTreeData.states || {};
+        const curState = states[currentConvoId] || 'done';
+        const stopBtn = document.getElementById('btnStopCascade');
+        if (stopBtn) {
+          stopBtn.style.display = curState === 'running' ? 'inline-flex' : 'none';
+        }
       } catch (e) {
         console.error(e);
       }
@@ -864,6 +1183,12 @@
       const container = document.getElementById('drawerTree');
       let html = '';
       const filter = filterText.toLowerCase();
+      const states = tree.states || {};
+
+      function getDot(cid) {
+        const s = states[cid] || 'done';
+        return `<span class="status-dot status-${s}" title="Trạng thái: ${s}"></span>`;
+      }
 
       // 1. PINNED
       if (tree.pinned && tree.pinned.length > 0) {
@@ -873,11 +1198,11 @@
           filteredPinned.forEach(item => {
             const active = item.id === currentConvoId ? 'active' : '';
             html += `
-              <div class="convo-item ${active}" onclick="selectConversation('${item.id}', '${item.title}', '${item.folder}')">
-                <span style="font-size: 14px;">💬</span>
+              <div class="convo-item ${active}" data-convo-id="${escapeHtml(item.id)}" data-convo-title="${escapeHtml(item.title)}" data-convo-folder="${escapeHtml(item.folder)}">
+                ${getDot(item.id)}
                 <div style="flex: 1; overflow: hidden;">
-                  <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.title}</div>
-                  <div class="convo-meta">${item.folder}</div>
+                  <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(item.title)}</div>
+                  <div class="convo-meta">${escapeHtml(item.folder)}</div>
                 </div>
               </div>
             `;
@@ -892,14 +1217,14 @@
           const filteredConvos = convos.filter(item => item.title.toLowerCase().includes(filter) || projName.toLowerCase().includes(filter));
           if (filteredConvos.length > 0) {
             html += `<div style="margin-bottom: 8px;">`;
-            html += `<div class="folder-label">📂 ${projName}</div>`;
+            html += `<div class="folder-label">📂 ${escapeHtml(projName)}</div>`;
             filteredConvos.forEach(item => {
               const active = item.id === currentConvoId ? 'active' : '';
               html += `
-                <div class="convo-item ${active}" style="padding-left: 20px;" onclick="selectConversation('${item.id}', '${item.title}', '${projName}')">
-                  <span style="font-size: 12px; color: var(--text-dim);">↳</span>
+                <div class="convo-item ${active}" style="padding-left: 16px;" data-convo-id="${escapeHtml(item.id)}" data-convo-title="${escapeHtml(item.title)}" data-convo-folder="${escapeHtml(projName)}">
+                  ${getDot(item.id)}
                   <div style="flex: 1; overflow: hidden;">
-                    <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.title}</div>
+                    <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(item.title)}</div>
                   </div>
                 </div>
               `;
@@ -910,13 +1235,18 @@
       }
 
       container.innerHTML = html;
-    }
 
-    function filterDrawerAgents() {
-      const input = document.getElementById('drawerFilterInput');
-      const text = input ? input.value.trim() : "";
-      if (cachedTreeData) {
-        renderDrawerTree(cachedTreeData, text);
+      // Event delegation for drawer tree items (Item 3)
+      if (!container._hasClickListener) {
+        container._hasClickListener = true;
+        container.addEventListener('click', (e) => {
+          const item = e.target.closest('.convo-item[data-convo-id]');
+          if (!item) return;
+          const cid = item.getAttribute('data-convo-id');
+          const title = item.getAttribute('data-convo-title') || '';
+          const folder = item.getAttribute('data-convo-folder') || '';
+          selectConversation(cid, title, folder);
+        });
       }
     }
 
@@ -929,6 +1259,7 @@
       document.getElementById('topAgentFolder').innerText = `Thư mục: ${folder}`;
       toggleDrawer();
       loadConversationChat(cid);
+      loadConversationsTree();
     }
 
     let syncInterval = null;
@@ -953,21 +1284,13 @@
     function renderContent(type, raw) {
       if (!raw) return "";
       if (type === 'user') {
-        // Thoát HTML cho user text & chuẩn hóa ngắt dòng
         const div = document.createElement('div');
         div.textContent = raw.trim();
         return div.innerHTML.replace(/\n/g, '<br>');
       }
       
-      // Xử lý Agent Markdown
-      let clean = raw;
-      
-      // Chuẩn hóa dấu sao Markdown: chuyển '* **' thành '* ' và '**' chuẩn
-      clean = clean.replace(/^\s*\*\s+\*\*/gm, '* **');
-      
-      // Xóa khoảng trắng thừa giữa các từ nếu có (giảm 2-3 space xuống 1 space trong câu văn)
+      let clean = raw.replace(/^\s*\*\s+\*\*/gm, '* **');
       clean = clean.split('\n').map(line => {
-        // Giữ lại thụt đầu dòng, rút gọn khoảng trắng trong thân câu
         const indentMatch = line.match(/^(\s*)/);
         const indent = indentMatch ? indentMatch[1] : '';
         const body = line.slice(indent.length);
@@ -982,7 +1305,6 @@
         }
       }
 
-      // Fallback nếu chưa tải được marked.js
       return clean
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -1008,10 +1330,8 @@
         const data = await res.json();
         if (data.success && data.messages && data.messages.length > 0) {
           const currentHash = JSON.stringify(data.messages);
-          // NẾU DỮ LIỆU KHÔNG THAY ĐỔI: TUYỆT ĐỐI KHÔNG RE-RENDER ĐỂ TRÁNH NHẤP NHÁY
           if (currentHash === lastRenderedHash) {
             stableUnchangedCount++;
-            // Nếu 2 lần liên tục không đổi và tin nhắn cuối đã là của Agent -> Dừng sync mượt mà
             const lastMsg = data.messages[data.messages.length - 1];
             if (stableUnchangedCount >= 2 && lastMsg && lastMsg.type === 'agent') {
               if (syncInterval) clearInterval(syncInterval);
@@ -1019,7 +1339,6 @@
             return;
           }
 
-          // Cập nhật DOM 1 lần duy nhất khi có tin mới
           lastRenderedHash = currentHash;
           stableUnchangedCount = 0;
 
@@ -1030,20 +1349,8 @@
           lastRenderedHash = "";
         }
       } catch (e) {
-        if (!silent) msgBox.innerHTML = `<div class="msg-row msg-row-agent"><div class="msg-bubble msg-agent">Không thể tải lịch sử: ${e.message}</div></div>`;
+        if (!silent) msgBox.innerHTML = `<div class="msg-row msg-row-agent"><div class="msg-bubble msg-agent">Không thể tải lịch sử: ${escapeHtml(e.message)}</div></div>`;
       }
-    }
-
-    function filterChatMessages() {
-      const q = document.getElementById('chatSearchInput').value.toLowerCase();
-      const bubbles = document.querySelectorAll('.msg-bubble');
-      bubbles.forEach(b => {
-        if (b.innerText.toLowerCase().includes(q)) {
-          b.style.display = 'block';
-        } else {
-          b.style.display = 'none';
-        }
-      });
     }
 
     async function sendPrompt() {
@@ -1056,7 +1363,6 @@
       msgBox.innerHTML += `<div class="msg-row msg-row-user"><div class="msg-bubble msg-user">${renderContent('user', text)}</div></div>`;
       msgBox.scrollTop = msgBox.scrollHeight;
 
-      // Loading bubble
       const loadId = "load_" + Date.now();
       msgBox.innerHTML += `<div class="msg-row msg-row-agent" id="${loadId}"><div class="msg-bubble msg-agent">⏳ AI đang tiếp nhận và thực thi trên PC...</div></div>`;
       msgBox.scrollTop = msgBox.scrollHeight;
@@ -1075,19 +1381,241 @@
         if (loadElem) {
           if (data.success && data.reply) {
             loadElem.innerHTML = `<div class="msg-bubble msg-agent">${renderContent('agent', data.reply)}</div>`;
-            // Kích hoạt tự động đồng bộ kết quả trực tiếp từ PC về màn hình điện thoại
             startHistoryAutoSync(currentConvoId);
+            loadConversationsTree();
           } else {
-            loadElem.innerHTML = `<div class="msg-bubble msg-agent" style="color: #ef4444;">❌ Lỗi: ${data.error || "Không thể thực thi lệnh"}</div>`;
+            loadElem.innerHTML = `<div class="msg-bubble msg-agent" style="color: #ef4444;">❌ Lỗi: ${escapeHtml(data.error || "Không thể thực thi lệnh")}</div>`;
           }
         }
         msgBox.scrollTop = msgBox.scrollHeight;
       } catch (e) {
         const loadElem = document.getElementById(loadId);
         if (loadElem) {
-          loadElem.innerHTML = `<div class="msg-bubble msg-agent" style="color: #ef4444;">❌ Lỗi mạng: ${e.message}</div>`;
+          loadElem.innerHTML = `<div class="msg-bubble msg-agent" style="color: #ef4444;">❌ Lỗi mạng: ${escapeHtml(e.message)}</div>`;
         }
       }
+    }
+
+    /* V1.3.0 STOP CASCADE */
+    async function stopRunningCascade() {
+      if (!confirm("Bạn có chắc muốn DỪNG hành động hiện tại của Agent không?")) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/remote/agent/stop`, {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ conversation_id: currentConvoId })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast("Đã dừng Agent", "Đã gửi lệnh dừng Cascade tới máy tính.");
+          loadConversationsTree();
+        } else {
+          alert("Lỗi: " + (data.error || "Không thể dừng Agent"));
+        }
+      } catch (e) {
+        alert("Lỗi mạng: " + e.message);
+      }
+    }
+
+    /* V1.3.0 PENDING APPROVALS LIST & ACTIONS */
+    async function loadPendingApprovals() {
+      try {
+        const res = await fetch(`${API_BASE}/api/remote/pending`, { headers: authHeaders() });
+        if (handleUnauthorized(res)) return;
+        const data = await res.json();
+        if (!data.success) return;
+
+        pendingApprovalsList = data.pending || [];
+        updatePendingBadge(pendingApprovalsList.length);
+
+        const listContainer = document.getElementById('pendingList');
+        if (!listContainer) return;
+
+        if (pendingApprovalsList.length === 0) {
+          listContainer.innerHTML = `
+            <div style="text-align: center; color: var(--text-dim); margin-top: 40px; font-size: 13px;">
+              <div style="font-size: 28px; margin-bottom: 10px;">✨</div>
+              Hiện không có thao tác nào đang chờ phê duyệt.
+            </div>`;
+          return;
+        }
+
+        let html = '';
+        pendingApprovalsList.forEach(item => {
+          const isDest = Boolean(item.is_destructive);
+          const safeId = escapeHtml(item.pending_id);
+          const safeCid = escapeHtml(item.conversation_id || "");
+          const safeSummary = escapeHtml(item.summary || "Agent yêu cầu phê duyệt hành động");
+          const safeCmd = escapeHtml(item.command || "");
+
+          html += `
+            <div class="pending-card ${isDest ? 'destructive' : ''}" id="card_${safeId}" data-pending-id="${safeId}" data-is-destructive="${isDest ? 'true' : 'false'}">
+              <div class="pending-header">
+                <span class="pending-title">
+                  ${isDest ? '<span style="color:#ef4444;">⚠️</span>' : '<span style="color:#c8ff00;">⚡</span>'}
+                  ${isDest ? '<b style="color:#ef4444;">NGUY HIỂM</b>' : '<b>YÊU CẦU DUYỆT</b>'}
+                </span>
+                <span style="color: var(--text-dim); font-size: 11px;">#${safeCid.substring(0, 8)}</span>
+              </div>
+              <div style="font-size: 12.5px; color: #cbd5e1; line-height: 1.4;">${safeSummary}</div>
+              ${safeCmd ? `<pre class="cmd-preview">${safeCmd}</pre>` : ''}
+              <div class="btn-row-action">
+                <button class="btn-approve" data-action="approve">
+                  ✔ Duyệt
+                </button>
+                <button class="btn-reject" data-action="reject">
+                  ✖ Từ chối
+                </button>
+              </div>
+            </div>
+          `;
+        });
+        listContainer.innerHTML = html;
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    // Event delegation on pending list using data-* attributes (Item 7)
+    document.addEventListener('DOMContentLoaded', () => {
+      const pl = document.getElementById('pendingList');
+      if (pl) {
+        pl.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          const card = btn.closest('.pending-card');
+          if (!card) return;
+          const pid = card.getAttribute('data-pending-id');
+          const isDest = card.getAttribute('data-is-destructive') === 'true';
+          const action = btn.getAttribute('data-action');
+          if (action === 'approve') {
+            handleApproveClick(pid, isDest);
+          } else if (action === 'reject') {
+            handleRejectClick(pid);
+          }
+        });
+      }
+    });
+
+    function updatePendingBadge(count) {
+      const badge = document.getElementById('pendingBadge');
+      if (!badge) return;
+      if (count > 0) {
+        badge.innerText = count;
+        badge.style.display = 'inline-block';
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+
+    let activeDestructiveId = null;
+    function handleApproveClick(id, isDestructive) {
+      if (isDestructive) {
+        activeDestructiveId = id;
+        const item = pendingApprovalsList.find(p => p.pending_id === id);
+        const cmd = item ? item.command : "";
+        document.getElementById('modalDestructiveCmd').innerText = cmd;
+        document.getElementById('modalConfirmBtn').onclick = function() {
+          closeDestructiveModal();
+          executePendingAction(id, true, true);
+        };
+        document.getElementById('destructiveModal').style.display = 'flex';
+      } else {
+        executePendingAction(id, true, false);
+      }
+    }
+
+    function closeDestructiveModal() {
+      document.getElementById('destructiveModal').style.display = 'none';
+      activeDestructiveId = null;
+    }
+
+    function handleRejectClick(id) {
+      executePendingAction(id, false, false);
+    }
+
+    async function executePendingAction(id, isApprove, isDestructive) {
+      const actionUrl = `${API_BASE}/api/remote/pending/${encodeURIComponent(id)}/${isApprove ? 'approve' : 'reject'}`;
+      const payload = isApprove && isDestructive ? { confirm_destructive: true } : {};
+      try {
+        const res = await fetch(actionUrl, {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify(payload)
+        });
+        if (res.status === 409) {
+          alert("Bước này đã hết hạn hoặc không còn ở trạng thái chờ duyệt (409 Stale Step).");
+          loadPendingApprovals();
+          return;
+        }
+        if (res.status === 428) {
+          alert("Lệnh nguy hiểm cần xác nhận rõ ràng trước khi thực thi (428 Precondition Required).");
+          loadPendingApprovals();
+          return;
+        }
+        const data = await res.json();
+        if (data.success) {
+          showToast(isApprove ? "Đã phê duyệt" : "Đã từ chối", "Đã gửi phản hồi thành công tới Agent trên PC.");
+          loadPendingApprovals();
+          loadConversationsTree();
+        } else {
+          alert("Lỗi: " + (data.error || "Thao tác không thành công"));
+        }
+      } catch (e) {
+        alert("Lỗi mạng: " + e.message);
+      }
+    }
+
+    /* V1.3.0 EVENT LONG-POLLING & IN-PAGE TOAST BANNER */
+    async function startEventLongPoll() {
+      while (sessionToken) {
+        try {
+          const res = await fetch(`${API_BASE}/api/remote/events?since=${encodeURIComponent(lastEventId)}&timeout=25`, {
+            headers: authHeaders()
+          });
+          if (handleUnauthorized(res)) break;
+          const data = await res.json();
+          if (data.success && data.events && data.events.length > 0) {
+            data.events.forEach(ev => {
+              lastEventId = ev.event_id || lastEventId;
+              onAgentEventReceived(ev);
+            });
+          }
+        } catch (e) {
+          await new Promise(r => setTimeout(r, 4000));
+        }
+      }
+    }
+
+    function onAgentEventReceived(ev) {
+      showToast(ev.title || "Thông báo từ Agent", ev.summary || ev.command || "");
+      if (ev.type === 'approval_needed') {
+        loadPendingApprovals();
+      }
+      loadConversationsTree();
+    }
+
+    let toastTimer = null;
+    function showToast(title, summary) {
+      const b = document.getElementById('toastBanner');
+      if (!b) return;
+      document.getElementById('toastTitle').innerText = title;
+      document.getElementById('toastSummary').innerText = summary;
+      b.style.display = 'flex';
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        b.style.display = 'none';
+      }, 7000);
+    }
+
+    function dismissToast() {
+      const b = document.getElementById('toastBanner');
+      if (b) b.style.display = 'none';
+    }
+
+    function viewPendingFromToast() {
+      dismissToast();
+      switchTab('pending');
     }
 
     function disconnect() {
@@ -1102,6 +1630,9 @@
     }
 
     checkAuth();
+  </script>
+</body>
+</html>
   </script>
 </body>
 </html>

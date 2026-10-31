@@ -2,6 +2,7 @@ import os
 import sys
 import json
 import time
+import math
 from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -11,6 +12,7 @@ sys.path.insert(0, BASE_DIR)
 
 from bridge.pairing_manager import pairing_manager
 from bridge.antigravity_sync import get_synced_antigravity_tree, get_conversation_history, dispatch_command_to_agent
+from bridge.agent_watcher import agent_watcher, is_destructive_command
 
 CURRENT_TUNNEL_STATE = {
     "tunnel_url": "",
@@ -32,6 +34,13 @@ RATE_LIMIT_MAX = 10
 RATE_LIMIT_WINDOW = 60
 _rate_lock = threading.Lock()
 _rate_hits = {}
+
+# Long-poll concurrent waiter caps (Item 5)
+_waiter_lock = threading.Lock()
+_total_waiters = 0
+_device_waiters = {}
+MAX_TOTAL_WAITERS = 32
+MAX_DEVICE_WAITERS = 4
 
 
 def is_local_request(handler) -> bool:
@@ -123,7 +132,51 @@ def handle_remote_get(handler, path):
         if not require_session(handler):
             return True
         tree = get_synced_antigravity_tree()
+        with agent_watcher.lock:
+            tree["states"] = dict(agent_watcher.conversation_states)
         handler.respond_json({"success": True, "data": tree})
+        return True
+
+    elif base_path == "/api/remote/events":
+        dev = require_session(handler)
+        if not dev:
+            return True
+        since_id = qs.get("since", [""])[0]
+        raw_timeout = qs.get("timeout", ["20"])[0]
+        try:
+            timeout_sec = float(raw_timeout)
+            if not math.isfinite(timeout_sec) or timeout_sec < 0 or timeout_sec > 60:
+                handler.respond_json({"success": False, "error": "Invalid or non-finite timeout"}, status=400)
+                return True
+        except (ValueError, TypeError):
+            handler.respond_json({"success": False, "error": "Invalid timeout parameter"}, status=400)
+            return True
+
+        waiter_key = dev.get("device_id") or dev.get("email") or client_ip(handler)
+        global _total_waiters
+        with _waiter_lock:
+            if _total_waiters >= MAX_TOTAL_WAITERS or _device_waiters.get(waiter_key, 0) >= MAX_DEVICE_WAITERS:
+                handler.respond_json({"success": False, "error": "Too many concurrent event waiters"}, status=429)
+                return True
+            _total_waiters += 1
+            _device_waiters[waiter_key] = _device_waiters.get(waiter_key, 0) + 1
+
+        try:
+            events = agent_watcher.get_events_since(since_id, timeout=timeout_sec)
+            handler.respond_json({"success": True, "events": events})
+        finally:
+            with _waiter_lock:
+                _total_waiters -= 1
+                _device_waiters[waiter_key] -= 1
+                if _device_waiters[waiter_key] <= 0:
+                    del _device_waiters[waiter_key]
+        return True
+
+    elif base_path == "/api/remote/pending":
+        if not require_session(handler):
+            return True
+        pending_list = agent_watcher.get_pending_approvals()
+        handler.respond_json({"success": True, "pending": pending_list})
         return True
 
     elif base_path == "/api/remote/conversation/history":
@@ -244,6 +297,41 @@ def handle_remote_post(handler, path, body):
         res = dispatch_command_to_agent(cid, prompt, dev.get("email", ""), image_base64=image_base64, image_name=image_name)
         handler.respond_json(res)
         return True
+
+    # 3. STOP CASCADE
+    elif path == "/api/remote/agent/stop":
+        dev = require_session(handler, body)
+        if not dev:
+            return True
+        cid = str(body.get("conversation_id", "") or "")
+        if not cid or not CONVO_ID_RE.match(cid):
+            handler.respond_json({"success": False, "error": "conversation_id không hợp lệ"}, status=400)
+            return True
+        ok, msg = agent_watcher.stop_cascade(cid)
+        handler.respond_json({"success": ok, "message": msg}, status=200 if ok else 500)
+        return True
+
+    # 4. APPROVE / REJECT PENDING ACTIONS
+    elif path.startswith("/api/remote/pending/") and (path.endswith("/approve") or path.endswith("/reject")):
+        dev = require_session(handler, body)
+        if not dev:
+            return True
+        parts = path.strip("/").split("/")
+        if len(parts) == 5:
+            pending_id = parts[3]
+            action = parts[4]
+            if not re.fullmatch(r"^[A-Za-z0-9_-]{1,64}$", pending_id):
+                handler.respond_json({"success": False, "error": "Invalid pending_id format"}, status=400)
+                return True
+
+            device_id = dev.get("device_id", "")
+            if action == "approve":
+                confirm_dest = bool(body.get("confirm_destructive", False)) if isinstance(body, dict) else False
+                ok, msg, status_code = agent_watcher.approve_pending(pending_id, device_id, confirm_destructive=confirm_dest)
+            else:
+                ok, msg, status_code = agent_watcher.reject_pending(pending_id, device_id)
+            handler.respond_json({"success": ok, "message": msg}, status=status_code)
+            return True
 
     elif path in ["/api/remote/pc/revoke", "/api/remote/device/revoke"]:
         if deny_non_local(handler):

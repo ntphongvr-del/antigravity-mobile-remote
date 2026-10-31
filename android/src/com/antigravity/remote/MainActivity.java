@@ -2,6 +2,8 @@ package com.antigravity.remote;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Build;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -30,7 +32,16 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
 
-        prefs = getSharedPreferences("AntiRemotePrefs", MODE_PRIVATE);
+        prefs = getSharedPreferences("antigravity_prefs", MODE_PRIVATE);
+
+        // Request POST_NOTIFICATIONS permission on Android 13+ (API 33+)
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 101);
+            }
+        }
+
+        startNotificationService();
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor("#03080a"));
@@ -132,10 +143,46 @@ public class MainActivity extends Activity {
 
         prefs.edit().putString("server_url", targetUrl).apply();
         Toast.makeText(this, "Đang kết nối tới PC...", Toast.LENGTH_SHORT).show();
+        startNotificationService();
         webView.loadUrl(targetUrl);
     }
 
+    private void startNotificationService() {
+        try {
+            Intent svc = new Intent(this, AgentNotificationService.class);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(svc);
+            } else {
+                startService(svc);
+            }
+        } catch (Exception e) {}
+    }
+
     public class AndroidBridge {
+        @JavascriptInterface
+        public void setSessionAuth(final String serverUrl, final String token) {
+            MainActivity.this.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    prefs.edit()
+                        .putString("server_url", serverUrl)
+                        .putString("session_token", token)
+                        .apply();
+                    startNotificationService();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void toggleNotifications(final boolean enable) {
+            prefs.edit().putBoolean("bg_notifications_enabled", enable).apply();
+        }
+
+        @JavascriptInterface
+        public boolean isNotificationEnabled() {
+            return prefs.getBoolean("bg_notifications_enabled", true);
+        }
+
         @JavascriptInterface
         public void saveAndConnect(final String input) {
             MainActivity.this.runOnUiThread(new Runnable() {
