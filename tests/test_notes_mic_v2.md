@@ -1,63 +1,54 @@
-# Test Notes - AMR Mic Fix v2 (Android APK)
+# Test Notes - AMR v1.4.0: Voice Input Architecture
 
 ## Overview
 - **Branch:** `v1.4.0`
 - **Component:** Android Mobile App (`android/`) & Web UI (`web/mobile_app.html`)
-- **Target OS / Devices:** Samsung S24 (Android 14, API 34) and all modern Android devices (API 26+)
-- **Version Code:** Bumped from `4` to `5` (`android:versionCode="5"`, `android:versionName="1.4.0"`)
+- **Version Code:** `6` (`android:versionCode="6"`, `android:versionName="1.4.0"`)
+- **Key Decision:** Voice input: use the keyboard mic (Samsung Keyboard / Gboard / native IME voice typing).
+
+---
+
+## Rationale
+Modern Android mobile devices (e.g. Samsung Galaxy S24 running Android 14) provide highly accurate, system-integrated voice-to-text dictation directly on the virtual keyboard (Samsung Voice Input, Gboard Voice Typing). 
+In-app speech recognition implementations via WebView/headless `SpeechRecognizer` encounter severe OS-level background service binding restrictions, package visibility blocks, and conflicting audio focus policies across OEMs.
+
+By leveraging the native keyboard's built-in mic:
+1. **Zero Permission Overhead:** The app no longer requires `android.permission.RECORD_AUDIO`, significantly improving user privacy and avoiding Play Protect runtime permission friction.
+2. **Universal Compatibility:** Works seamlessly across all Android OEM keyboards (Samsung, Google Gboard, SwiftKey, Xiaomi) and browser clients without any custom service bridging.
+3. **Clean UI & Input Flow:** Removed redundant in-app mic button and language picker. Chat input bar retains a clean layout (`input` + `send` button). Voice dictation directly fills the text box where the user can review and edit before sending.
 
 ---
 
 ## Changes Implemented
 
-### 1. Direct Google Voice Dialog via `RecognizerIntent`
-- In `MainActivity.java`:
-  - Skipped headless background `SpeechRecognizer` entirely. Background speech services frequently fail on Android 14 / Samsung One UI due to background binding restrictions.
-  - `startListening(lang)` checks `RECORD_AUDIO` permission, then directly invokes `launchSpeechDialog(lang)`.
-  - `launchSpeechDialog(lang)` triggers `RecognizerIntent.ACTION_RECOGNIZE_SPEECH` via `startActivityForResult(intent, 103)` with:
-    - `EXTRA_CALLING_PACKAGE = getPackageName()`
-    - `EXTRA_LANGUAGE_MODEL = LANGUAGE_MODEL_FREE_FORM`
-    - `EXTRA_LANGUAGE = lang` (default: `vi-VN`)
-    - `EXTRA_PROMPT = "Nói với Antigravity..."`
-  - In `onActivityResult`:
-    - On `requestCode == 103`:
-      - If `resultCode == RESULT_OK` and matches found: extracts top match and calls `sendSpeechResult(text)`.
-      - If `RESULT_CANCELED` or no results: calls `sendSpeechStatus(false)`.
-    - Always prefills input only, never auto-sends.
-  - If `startActivityForResult` throws (e.g. no voice search app installed/enabled):
-    - Shows native Toast: `"Cần bật Google Voice / Google app"`.
-    - Calls `sendSpeechStatus(false)` and `sendSpeechEvent("onSpeechError", "not_supported")`.
+### 1. `mobile_app.html`
+- Removed `.btn-mic`, `.btn-mic.listening`, `@keyframes micPulse`, `.voice-lang-select` styles.
+- Removed in-app microphone button (`#btnMic`) from the chat input bar.
+- Removed voice input language selector (`#selectVoiceLang`) from the drawer settings menu.
+- Removed all in-app voice JS state and methods:
+  - `isVoiceListening`, `webSpeechRecognizer`
+  - `startVoiceInput()`, `stopVoiceInput()`, `toggleVoiceInput()`, `setMicListening()`
+  - `getSelectedVoiceLang()`, `onVoiceLangChanged()`
+  - `window.onSpeechListening`, `window.onSpeechResult`, `window.onSpeechError`
+- Kept `showToast()` floating notification banner for watchdog and user interaction alerts.
 
-### 2. Package Visibility Declarations (`AndroidManifest.xml`)
-- Added `<action android:name="android.speech.action.RECOGNIZE_SPEECH" />` inside `<queries>`.
-- Preserved `<action android:name="android.speech.RecognitionService" />` inside `<queries>`.
-- Allows Android 11+ (API 30+) package visibility filtering to resolve voice search intents across packages.
+### 2. `MainActivity.java`
+- Removed all speech recognition imports and fields (`pendingSpeechLang`).
+- Removed `startListening`, `launchSpeechDialog`, and `stopListening`.
+- Removed `onActivityResult` (request code 103) and `onRequestPermissionsResult` (request code 102).
+- Removed JavascriptInterface bridge methods: `startVoiceInput()`, `stopVoiceInput()`, and `isVoiceAvailable()`.
 
-### 3. Immediate Dialog Launch on Permission Grant
-- In `onRequestPermissionsResult` (request code 102):
-  - When `PERMISSION_GRANTED`, immediately calls `launchSpeechDialog(pendingSpeechLang)`.
+### 3. `AndroidManifest.xml`
+- Bumped `android:versionCode` to `6`.
+- Removed `<uses-permission android:name="android.permission.RECORD_AUDIO" />`.
+- Removed `<queries>` block entirely (no package queries required).
 
-### 4. Floating In-App Toast & Universal Error Handling (`mobile_app.html`)
-- Replaced empty `showToast(title, summary)` stub with an animated, non-blocking floating dark toast banner:
-  - Position: top-centered with auto-dismiss after 4 seconds and click-to-dismiss.
-  - Escapes all HTML entities via `escapeHtml()`.
-- Updated `window.onSpeechError(errorMsg)`:
-  - Invokes `showToast(title, desc || errorMsg)` for **every single error condition**:
-    - `permission_needed` / `permission_denied`
-    - `network_error`
-    - `not_supported`
-    - `no_match`
-    - Any unknown speech error code.
-  - Eliminates modal `alert()` blocking on mobile WebViews.
+### 4. `CHANGELOG.md`
+- Updated v1.4.0 notes to reflect: "Voice input: use the keyboard mic".
 
 ---
 
 ## Verification & Test Results
-- **Unit & Integration Tests:** 53 ran, 53 passed (1 skipped for missing environment on headless runner).
-  - Security endpoints: Passed (session token isolation, rate limiting, token requirement, 401/403/413 checks).
-  - Watchdog & Voice UI: Passed (`test_voice_recognized_text_is_never_auto_sent`, `test_no_broken_question_mark_encoding_patterns`, `test_watchdog_continue_only_prefills`).
-  - Bridge & Routes: Passed (trailing slash normalization, auto-migration of legacy paired devices).
-- **Compilation & Signing:**
-  - Built locally using Android SDK 34 (`aapt2`, `javac`, `d8`, `zipalign`, `apksigner`).
-  - Signed using official release keystore (`CN=Antigravity,OU=AI,O=VolumeVein,C=VN`).
-  - Output binary: `android/Antigravity_Remote.apk` (52.79 KB).
+- **Unit & Integration Test Suite (`tests/test_*.py`):** 53 tests ran, 53 passed (1 skipped for missing environment on headless runner).
+- **Clean Input Bar Verified:** `test_voice_input_uses_keyboard_mic_and_clean_input_bar` confirms removal of in-app mic button and presence of clean input + send layout.
+- **Signed Binary Built:** `android/Antigravity_Remote.apk` built and signed with release keystore.

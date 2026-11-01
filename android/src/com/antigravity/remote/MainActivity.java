@@ -26,7 +26,6 @@ public class MainActivity extends Activity {
     private WebView webView;
     private SharedPreferences prefs;
     private String currentServerBase = "";
-    private String pendingSpeechLang = "vi-VN";
     public static volatile boolean isAppInForeground = false;
 
     @Override
@@ -146,104 +145,6 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 102) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                launchSpeechDialog(pendingSpeechLang);
-            } else {
-                Toast.makeText(this, "Cần cấp quyền Microphone để sử dụng giọng nói!", Toast.LENGTH_SHORT).show();
-                sendSpeechEvent("onSpeechError", "permission_denied");
-            }
-        }
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == 103) {
-            sendSpeechStatus(false);
-            if (resultCode == RESULT_OK && data != null) {
-                java.util.ArrayList<String> matches = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
-                if (matches != null && !matches.isEmpty()) {
-                    sendSpeechResult(matches.get(0));
-                }
-            }
-        }
-    }
-
-    public void startListening(final String lang) {
-        this.pendingSpeechLang = (lang != null && !lang.isEmpty()) ? lang : "vi-VN";
-        if (Build.VERSION.SDK_INT >= 23) {
-            if (checkSelfPermission("android.permission.RECORD_AUDIO") != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, 102);
-                return;
-            }
-        }
-        launchSpeechDialog(pendingSpeechLang);
-    }
-
-    private void launchSpeechDialog(final String lang) {
-        runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    Intent intent = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-                    intent.putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
-                    intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-                    intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, (lang != null && !lang.isEmpty()) ? lang : "vi-VN");
-                    intent.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Nói với Antigravity...");
-                    startActivityForResult(intent, 103);
-                    sendSpeechStatus(true);
-                } catch (Exception ex) {
-                    sendSpeechStatus(false);
-                    Toast.makeText(MainActivity.this, "Cần bật Google Voice / Google app", Toast.LENGTH_LONG).show();
-                    sendSpeechEvent("onSpeechError", "not_supported");
-                }
-            }
-        });
-    }
-
-    public void stopListening() {
-        sendSpeechStatus(false);
-    }
-
-    private void sendSpeechStatus(final boolean listening) {
-        runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                if (webView != null) {
-                    webView.evaluateJavascript("if (window.onSpeechListening) { window.onSpeechListening(" + listening + "); }", null);
-                }
-            }
-        });
-    }
-
-    private void sendSpeechResult(final String text) {
-        runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                if (webView != null && text != null) {
-                    String safeJson = org.json.JSONObject.quote(text);
-                    webView.evaluateJavascript("if (window.onSpeechResult) { window.onSpeechResult(" + safeJson + "); }", null);
-                }
-            }
-        });
-    }
-
-    private void sendSpeechEvent(final String funcName, final String message) {
-        runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                if (webView != null) {
-                    String safeMsg = message != null ? org.json.JSONObject.quote(message) : "''";
-                    webView.evaluateJavascript("if (window." + funcName + ") { window." + funcName + "(" + safeMsg + "); }", null);
-                }
-            }
-        });
-    }
-
     private void showSetupScreen() {
         currentServerBase = "";
         webView.loadDataWithBaseURL("https://local.setup/", getSetupHtml(), "text/html", "UTF-8", null);
@@ -347,30 +248,7 @@ public class MainActivity extends Activity {
             });
         }
 
-        @JavascriptInterface
-        public void startVoiceInput(final String lang) {
-            MainActivity.this.runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    MainActivity.this.startListening(lang);
-                }
-            });
-        }
 
-        @JavascriptInterface
-        public void stopVoiceInput() {
-            MainActivity.this.runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    MainActivity.this.stopListening();
-                }
-            });
-        }
-
-        @JavascriptInterface
-        public boolean isVoiceAvailable() {
-            return true;
-        }
 
         @JavascriptInterface
         public void syncWatchdogSettings(final String settingsJson) {

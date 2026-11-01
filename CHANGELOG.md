@@ -5,12 +5,10 @@ All notable changes to the `antigravity-mobile-remote` project are documented in
 ## [1.4.0] - 2026-11-01
 
 ### Added
-- **Voice Commands (Speech-to-Text)**:
-  - Microphone button integrated in chat input bar with active pulse animation.
-  - Web Speech API support for PWA / desktop web browsers.
-  - Native `SpeechRecognizer` integration for Android WebView via `AndroidBridge` with runtime `RECORD_AUDIO` permission handling on first tap.
-  - Language selection: Vietnamese (`vi-VN`, default) and English (`en-US`), persisted in `localStorage`.
-  - Safety guarantee: Recognized voice text is **prefilled only** into the input box; never sent automatically.
+- **Voice Input (Keyboard Mic)**:
+  - Voice input: use the keyboard mic (Samsung Keyboard / Gboard native voice dictation).
+  - Cleaned up chat input layout (input box + send button only).
+  - Removed redundant in-app mic button, `SpeechRecognizer`, and `RECORD_AUDIO` permission.
 - **Robo-Dog Watchdog (Passive Sentinel)**:
   - Background detection of four critical agent execution conditions:
     1. `cancelled`: Agent execution was cancelled by user.

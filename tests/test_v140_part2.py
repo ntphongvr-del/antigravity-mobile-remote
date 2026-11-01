@@ -222,13 +222,13 @@ class TestWebMobilePart2Requirements(unittest.TestCase):
         m_html = pat.findall(self.html)
         self.assertEqual(len(m_html), 0, f"mobile_app.html contains corrupted encoding: {m_html}")
 
-    def test_voice_recognized_text_is_never_auto_sent(self):
-        self.assertIn("window.onSpeechResult", self.html)
-        idx = self.html.find("window.onSpeechResult = function(text)")
-        self.assertNotEqual(idx, -1)
-        func_slice = self.html[idx:idx+400]
-        self.assertIn("promptInput", func_slice)
-        self.assertNotIn("sendPrompt()", func_slice, "Voice handler must never call sendPrompt automatically!")
+    def test_voice_input_uses_keyboard_mic_and_clean_input_bar(self):
+        # Native keyboard voice input (Samsung Keyboard / Gboard) handles voice-to-text directly.
+        # In-app mic button and redundant SpeechRecognizer JS are completely removed.
+        self.assertNotIn("btnMic", self.html, "In-app mic button removed in favor of keyboard mic")
+        self.assertNotIn("startVoiceInput", self.html, "In-app voice JS removed")
+        self.assertIn('id="promptInput"', self.html, "Prompt input must exist for keyboard dictation")
+        self.assertIn('class="btn-send"', self.html, "Send button must exist")
 
     def test_watchdog_continue_only_prefills(self):
         self.assertIn("function handleRoboDogContinue()", self.html)

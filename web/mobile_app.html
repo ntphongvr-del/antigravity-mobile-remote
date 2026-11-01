@@ -802,37 +802,7 @@
       transform: translateX(16px);
     }
 
-    /* --- V1.4.0 VOICE & WATCHDOG STYLES --- */
-    .btn-mic {
-      background: transparent;
-      border: 1.5px solid var(--border-subtle);
-      border-radius: 12px;
-      color: var(--text-muted);
-      cursor: pointer;
-      width: 44px;
-      height: 44px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.2s ease;
-      flex-shrink: 0;
-      margin-right: 4px;
-    }
-    .btn-mic:hover {
-      border-color: var(--accent-lime);
-      color: var(--accent-lime);
-    }
-    .btn-mic.listening {
-      border-color: #ef4444 !important;
-      color: #ef4444 !important;
-      background: rgba(239, 68, 68, 0.15) !important;
-      animation: micPulse 1.2s infinite;
-    }
-    @keyframes micPulse {
-      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
-      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-    }
+    /* --- V1.4.0 WATCHDOG STYLES --- */
 
     /* Generic Switch Toggle */
     .switch-toggle {
@@ -922,16 +892,7 @@
       padding-left: 18px;
       margin-top: 4px;
     }
-    .voice-lang-select {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: 6px;
-      color: var(--text-main);
-      font-size: 11px;
-      padding: 2px 6px;
-      outline: none;
-      cursor: pointer;
-    }
+    
 
     /* Robo-Dog Popup Mascot Card */
     .robodog-popup {
@@ -1200,14 +1161,7 @@
           </div>
         </div>
 
-        <!-- VOICE INPUT LANGUAGE SELECTOR -->
-        <div class="dog-sub-item" style="padding-top: 4px; border-top: 1px dashed rgba(255,255,255,0.08);">
-          <span>Giọng nói:</span>
-          <select id="selectVoiceLang" onchange="onVoiceLangChanged()" class="voice-lang-select">
-            <option value="vi-VN" selected>Tiếng Việt (vi-VN)</option>
-            <option value="en-US">English (en-US)</option>
-          </select>
-        </div>
+
       </div>
 
 <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-subtle); padding-top: 8px;">
@@ -1272,15 +1226,7 @@
 
           <!-- INPUT BAR -->
           <div class="input-bar">
-            <button class="btn-mic" id="btnMic" type="button" onclick="toggleVoiceInput()" title="Nhập bằng giọng nói (Chỉ điền văn bản, không tự gửi)">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-                <line x1="12" y1="19" x2="12" y2="23"></line>
-                <line x1="8" y1="23" x2="16" y2="23"></line>
-              </svg>
-            </button>
-            <input type="text" id="promptInput"  class="chat-input" placeholder="" onkeydown="if(event.key==='Enter') sendPrompt()">
+            <input type="text" id="promptInput" class="chat-input" placeholder="" onkeydown="if(event.key==='Enter') sendPrompt()">
             <button class="btn-send" onclick="sendPrompt()" title="Gửi yêu cầu">
               ➤
             </button>
@@ -1483,146 +1429,6 @@
        V1.4.0 PART 2: VOICE COMMANDS & ROBO-DOG WATCHDOG
        ============================================================ */
 
-    // --- Voice Command State ---
-    let isVoiceListening = false;
-    let webSpeechRecognizer = null;
-
-    function getSelectedVoiceLang() {
-      return localStorage.getItem('amr_voice_lang') || 'vi-VN';
-    }
-
-    function onVoiceLangChanged() {
-      const select = document.getElementById('selectVoiceLang');
-      if (select) {
-        localStorage.setItem('amr_voice_lang', select.value);
-      }
-    }
-
-    function setMicListening(listening) {
-      isVoiceListening = !!listening;
-      const btn = document.getElementById('btnMic');
-      if (btn) {
-        if (isVoiceListening) {
-          btn.classList.add('listening');
-        } else {
-          btn.classList.remove('listening');
-        }
-      }
-    }
-
-    function toggleVoiceInput() {
-      if (isVoiceListening) {
-        stopVoiceInput();
-      } else {
-        startVoiceInput();
-      }
-    }
-
-    function startVoiceInput() {
-      const lang = getSelectedVoiceLang();
-
-      // Check Native Android Bridge first
-      if (window.AndroidBridge && window.AndroidBridge.startVoiceInput) {
-        setMicListening(true);
-        window.AndroidBridge.startVoiceInput(lang);
-        return;
-      }
-
-      // Web Speech API fallback
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        alert("Trình duyệt không hỗ trợ nhận diện giọng nói (Web Speech API). Hãy dùng ứng dụng Android hoặc trình duyệt Chrome/Safari.");
-        return;
-      }
-
-      try {
-        if (webSpeechRecognizer) {
-          try { webSpeechRecognizer.abort(); } catch (e) {}
-        }
-        webSpeechRecognizer = new SpeechRecognition();
-        webSpeechRecognizer.lang = lang;
-        webSpeechRecognizer.interimResults = false;
-        webSpeechRecognizer.maxAlternatives = 1;
-
-        webSpeechRecognizer.onstart = function() {
-          setMicListening(true);
-        };
-
-        webSpeechRecognizer.onresult = function(event) {
-          setMicListening(false);
-          if (event.results && event.results.length > 0) {
-            const transcript = event.results[0][0].transcript;
-            onSpeechResult(transcript);
-          }
-        };
-
-        webSpeechRecognizer.onerror = function(event) {
-          setMicListening(false);
-          if (event.error === 'not-allowed') {
-            alert("Vui lòng cấp quyền Microphone trên trình duyệt để sử dụng giọng nói.");
-          } else if (event.error === 'network') {
-            alert("Lỗi kết nối mạng khi nhận diện giọng nói.");
-          } else if (event.error !== 'no-speech') {
-            console.warn("Speech error:", event.error);
-          }
-        };
-
-        webSpeechRecognizer.onend = function() {
-          setMicListening(false);
-        };
-
-        webSpeechRecognizer.start();
-      } catch (err) {
-        setMicListening(false);
-        alert("Không thể khởi động thu âm: " + err.message);
-      }
-    }
-
-    function stopVoiceInput() {
-      if (window.AndroidBridge && window.AndroidBridge.stopVoiceInput) {
-        window.AndroidBridge.stopVoiceInput();
-      }
-      if (webSpeechRecognizer) {
-        try { webSpeechRecognizer.stop(); } catch (e) {}
-      }
-      setMicListening(false);
-    }
-
-    // Callbacks invoked from AndroidBridge or Web Speech
-    window.onSpeechListening = function(listening) {
-      setMicListening(listening);
-    };
-
-    window.onSpeechResult = function(text) {
-      setMicListening(false);
-      if (!text) return;
-      const input = document.getElementById('promptInput');
-      if (input) {
-        // ALWAYS PREFILL ONLY - NEVER AUTO SEND
-        const currentVal = input.value.trim();
-        input.value = currentVal ? (currentVal + ' ' + text) : text;
-        input.focus();
-      }
-    };
-
-    window.onSpeechError = function(errorMsg) {
-      setMicListening(false);
-      let title = "Lỗi nhận diện giọng nói";
-      let desc = errorMsg;
-      if (errorMsg === 'permission_needed' || errorMsg === 'permission_denied') {
-        desc = "Ứng dụng cần quyền Microphone để sử dụng tính năng giọng nói.";
-      } else if (errorMsg === 'network_error') {
-        desc = "Lỗi kết nối mạng giọng nói. Vui lòng thử lại.";
-      } else if (errorMsg === 'not_supported') {
-        desc = "Thiết bị chưa hỗ trợ hoặc chưa bật Google Voice / Google app.";
-      } else if (errorMsg === 'no_match') {
-        desc = "Không nhận diện được giọng nói. Vui lòng thử lại.";
-      }
-      showToast(title, desc || errorMsg);
-      if (errorMsg && errorMsg !== 'no_match') {
-        console.warn("Voice input error:", errorMsg);
-      }
-    };
 
     // --- Robo-Dog Watchdog Settings & Sound ---
     const DEFAULT_DOG_SETTINGS = {
@@ -1706,8 +1512,7 @@
       const tWait = document.getElementById('dogTypeWaiting');
       if (tWait) tWait.checked = !!(cfg.alert_types && cfg.alert_types.waiting);
 
-      const langSelect = document.getElementById('selectVoiceLang');
-      if (langSelect) langSelect.value = getSelectedVoiceLang();
+
     }
 
     function onDogSettingChanged() {
