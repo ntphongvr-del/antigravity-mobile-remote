@@ -62,3 +62,16 @@ jobs:
         shell: bash
         run: |
           python android/build_apk.py --no-sign
+
+      - name: Build and Sign APK
+        shell: bash
+        env:
+          AMR_KEYSTORE_PASSWORD: "antigravity_build_pass"
+        run: |
+          python android/build_apk.py
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Antigravity_Remote_APK_v1.4.0
+          path: android/Antigravity_Remote.apk

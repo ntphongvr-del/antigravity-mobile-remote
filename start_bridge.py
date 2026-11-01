@@ -86,9 +86,17 @@ class BridgeRequestHandler(BaseHTTPRequestHandler):
                 body = {}
         except Exception:
             body = {}
-        if handle_remote_post(self, path, body):
-            return
-        self.respond_json({"success": False, "error": f"Endpoint not found: {path}"}, status=404)
+        try:
+            if handle_remote_post(self, path, body):
+                return
+            self.respond_json({"success": False, "error": f"Endpoint not found: {path}"}, status=404)
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            try:
+                self.respond_json({"success": False, "error": f"Internal server error: {e}"}, status=500)
+            except Exception:
+                pass
 
     def log_message(self, format, *args):
         # Silence static request logging
