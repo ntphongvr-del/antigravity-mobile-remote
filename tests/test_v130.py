@@ -2,6 +2,7 @@ import os
 import sys
 import unittest
 import time
+import random
 import socket
 import subprocess
 import tempfile
@@ -17,14 +18,24 @@ sys.path.insert(0, ROOT)
 
 from bridge.agent_watcher import is_destructive_command, AgentWatcher, _read_transcript_tail
 
-def free_port():
+def free_port(min_p=43500, max_p=45500):
+    for _ in range(50):
+        candidate = random.randint(min_p, max_p)
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            s.bind(("127.0.0.1", candidate))
+            s.close()
+            return candidate
+        except OSError:
+            continue
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
     p = s.getsockname()[1]
     s.close()
     return p
 
-PORT = free_port()
+
+PORT = free_port(43500, 45500)
 BASE = f"http://127.0.0.1:{PORT}"
 
 def call(method, path, body=None, headers=None):

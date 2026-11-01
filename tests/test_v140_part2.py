@@ -4,6 +4,7 @@ import unittest
 import time
 import json
 import re
+import random
 import socket
 import subprocess
 import tempfile
@@ -24,7 +25,16 @@ from bridge.app_platform import (
 )
 
 
-def free_port():
+def free_port(min_p=48500, max_p=50500):
+    for _ in range(50):
+        candidate = random.randint(min_p, max_p)
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            s.bind(("127.0.0.1", candidate))
+            s.close()
+            return candidate
+        except OSError:
+            continue
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
     p = s.getsockname()[1]
@@ -32,7 +42,7 @@ def free_port():
     return p
 
 
-PORT = free_port()
+PORT = free_port(48500, 50500)
 BASE = f"http://127.0.0.1:{PORT}"
 
 

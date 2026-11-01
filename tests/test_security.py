@@ -5,6 +5,7 @@ Starts the bridge on a random port (no tunnel, temp data dir) and probes it over
 """
 import json
 import os
+import random
 import socket
 import subprocess
 import sys
@@ -20,7 +21,16 @@ os.environ["AMR_DATA_DIR"] = DATA_DIR
 sys.path.insert(0, ROOT)
 
 
-def free_port():
+def free_port(min_p=41000, max_p=43000):
+    for _ in range(50):
+        candidate = random.randint(min_p, max_p)
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            s.bind(("127.0.0.1", candidate))
+            s.close()
+            return candidate
+        except OSError:
+            continue
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
     p = s.getsockname()[1]
@@ -28,7 +38,7 @@ def free_port():
     return p
 
 
-PORT = free_port()
+PORT = free_port(41000, 43000)
 BASE = f"http://127.0.0.1:{PORT}"
 _ip_counter = [0]
 
