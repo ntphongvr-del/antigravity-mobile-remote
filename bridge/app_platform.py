@@ -3,14 +3,14 @@ import sys
 import hashlib
 import urllib.request
 
-# Pinned Cloudflare Tunnel version
-CLOUDFLARED_VERSION = "2024.10.1"
+# Pinned Cloudflare Tunnel version (Latest stable release)
+CLOUDFLARED_VERSION = "2026.10.7"
 
 # Official Release SHA-256 hashes per platform for pinned version
 KNOWN_CLOUDFLARED_SHA256 = {
-    "windows-amd64": "a78b5ae65d154f667f163fa7bac5c0e817cbb79d607f624cef17a6848e67afc0",
-    "linux-amd64": "8d71f917b4e8699be7826cca2866de7a1d27a5842df28e8c5e140880fc9d2570",
-    "darwin-amd64": "9cc61345a3b59a6addb1ba6bf2df481213c1376fc3bbd0edc540123ac5186976",
+    "windows-amd64": "2493dbc168923bb3e59e5e7716f71deced92992eea9acd6e9d74f84ac7751343",
+    "linux-amd64": "1f99fb518b83dec2ba8d870a7cc991d82a77e6196295a3d2754ba17ab9f91872",
+    "darwin-amd64": "5c55e77da7012cebca19170357e196176c48c9647cc2ead404702fa125ddbd86",
 }
 
 CLOUDFLARED_ASSETS = {
@@ -118,7 +118,7 @@ def ensure_cloudflared(dest_dir: str = None, expected_sha256: str = None, downlo
     # If file exists, verify integrity
     if os.path.exists(target_path):
         if not expected_sha256:
-            raise ValueError(f"Cannot verify existing cloudflared: expected_sha256 is empty")
+            raise ValueError("Cannot verify existing cloudflared: expected_sha256 is empty")
         if verify_cloudflared_checksum(target_path, expected_sha256):
             return target_path
         else:
@@ -159,7 +159,11 @@ def ensure_cloudflared(dest_dir: str = None, expected_sha256: str = None, downlo
         if download_url.endswith(".tgz") or tmp_path.endswith(".tgz"):
             import tarfile
             with tarfile.open(tmp_path, "r:gz") as tar:
-                tar.extractall(path=dest_dir)
+                # Add filter="data" with fallback for older Python versions
+                if hasattr(tarfile, "data_filter"):
+                    tar.extractall(path=dest_dir, filter="data")
+                else:
+                    tar.extractall(path=dest_dir)
             if os.path.exists(tmp_path):
                 os.remove(tmp_path)
         else:
@@ -212,7 +216,10 @@ def set_startup_status(enabled: bool, target_path: str = None) -> bool:
             if getattr(sys, "frozen", False):
                 target_path = sys.executable
             else:
-                target_path = f'"{sys.executable}" "{os.path.abspath("start_bridge.py")}"'
+                # Build path from the directory of this file (repo root), not cwd
+                repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+                script_path = os.path.join(repo_root, "start_bridge.py")
+                target_path = f'"{sys.executable}" "{script_path}"'
 
         val_str = target_path.strip()
         if not (val_str.startswith('"') and val_str.endswith('"')):

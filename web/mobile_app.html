@@ -801,6 +801,244 @@
     input:checked + #toggleSlider:before {
       transform: translateX(16px);
     }
+
+    /* --- V1.4.0 VOICE & WATCHDOG STYLES --- */
+    .btn-mic {
+      background: transparent;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      width: 44px;
+      height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+      margin-right: 4px;
+    }
+    .btn-mic:hover {
+      border-color: var(--accent-lime);
+      color: var(--accent-lime);
+    }
+    .btn-mic.listening {
+      border-color: #ef4444 !important;
+      color: #ef4444 !important;
+      background: rgba(239, 68, 68, 0.15) !important;
+      animation: micPulse 1.2s infinite;
+    }
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    /* Generic Switch Toggle */
+    .switch-toggle {
+      position: relative;
+      display: inline-block;
+      width: 36px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+    .switch-toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .switch-toggle .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #2e3842;
+      transition: .3s;
+      border-radius: 20px;
+    }
+    .switch-toggle .slider:before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #03080a;
+      transition: .3s;
+      border-radius: 50%;
+    }
+    .switch-toggle input:checked + .slider {
+      background-color: var(--accent-lime);
+    }
+    .switch-toggle input:checked + .slider:before {
+      transform: translateX(16px);
+    }
+    .switch-toggle.sm {
+      width: 28px;
+      height: 16px;
+    }
+    .switch-toggle.sm .slider:before {
+      height: 10px;
+      width: 10px;
+      left: 3px;
+      bottom: 3px;
+    }
+    .switch-toggle.sm input:checked + .slider:before {
+      transform: translateX(12px);
+    }
+
+    /* Robo-Dog Drawer Settings */
+    .dog-settings-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: opacity 0.2s, max-height 0.25s ease;
+      overflow: hidden;
+    }
+    .dog-sub-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-left: 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .dog-expandable-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-left: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent-lime);
+      cursor: pointer;
+      user-select: none;
+      padding-top: 2px;
+      padding-bottom: 2px;
+    }
+    .dog-types-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-left: 18px;
+      margin-top: 4px;
+    }
+    .voice-lang-select {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      color: var(--text-main);
+      font-size: 11px;
+      padding: 2px 6px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* Robo-Dog Popup Mascot Card */
+    .robodog-popup {
+      position: fixed;
+      bottom: 74px;
+      right: 14px;
+      left: 14px;
+      max-width: 440px;
+      margin: 0 auto;
+      background: rgba(10, 18, 22, 0.96);
+      border: 1.5px solid var(--accent-lime);
+      box-shadow: 0 10px 36px rgba(0, 0, 0, 0.65), 0 0 20px rgba(200, 255, 0, 0.25);
+      border-radius: 18px;
+      padding: 14px 16px;
+      z-index: 150;
+      backdrop-filter: blur(14px);
+      animation: dogSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .robodog-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .robodog-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(200, 255, 0, 0.12);
+      border: 1px solid rgba(200, 255, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .robodog-title-group {
+      flex: 1;
+      min-width: 0;
+    }
+    .robodog-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .robodog-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(200, 255, 0, 0.15);
+      color: var(--accent-lime);
+      text-transform: uppercase;
+    }
+    .robodog-close {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 16px;
+      padding: 4px;
+      line-height: 1;
+    }
+    .robodog-reason {
+      font-size: 12.5px;
+      color: #e2e8f0;
+      line-height: 1.45;
+      margin-bottom: 12px;
+      padding-left: 2px;
+      word-break: break-word;
+    }
+    .robodog-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .robodog-btn {
+      flex: 1;
+      height: 36px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.15s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .robodog-btn:active {
+      transform: scale(0.97);
+    }
+    .robodog-btn-continue {
+      background: var(--accent-lime);
+      color: #03080a;
+    }
+    .robodog-btn-stop {
+      background: rgba(239, 68, 68, 0.18);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+    .robodog-btn-snooze {
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      border: 1px solid var(--border-subtle);
+    }
   </style>
 </head>
 <body>
@@ -882,6 +1120,96 @@
           <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #2e3842; transition: .3s; border-radius: 20px;" id="toggleSlider"></span>
         </label>
       </div>
+      <!-- ROBO-DOG WATCHDOG MASTER SWITCH -->
+      <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-subtle); padding-top: 8px;">
+        <span style="font-size: 11.5px; font-weight: 600; color: #ffffff; display: flex; align-items: center; gap: 5px;">
+          ?? Ch? robot canh agent:
+        </span>
+        <label class="switch-toggle">
+          <input type="checkbox" id="toggleDogMaster" onchange="onDogSettingChanged()" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <!-- ROBO-DOG SUB-SETTINGS (INDENTED & COMPACT) -->
+      <div id="dogSubSettings" class="dog-settings-group">
+        <div class="dog-sub-item">
+          <span>Hi?n popup</span>
+          <label class="switch-toggle sm">
+            <input type="checkbox" id="toggleDogPopup" onchange="onDogSettingChanged()" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="dog-sub-item">
+          <span>Ti?ng s?a</span>
+          <label class="switch-toggle sm">
+            <input type="checkbox" id="toggleDogBark" onchange="onDogSettingChanged()">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="dog-sub-item">
+          <span>Rung</span>
+          <label class="switch-toggle sm">
+            <input type="checkbox" id="toggleDogVibrate" onchange="onDogSettingChanged()" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="dog-sub-item">
+          <span>Th?ng b?o h? th?ng</span>
+          <label class="switch-toggle sm">
+            <input type="checkbox" id="toggleDogNotifs" onchange="onDogSettingChanged()" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <!-- EXPANDABLE LO?I C?NH B?O -->
+        <div style="border-top: 1px dashed rgba(255,255,255,0.08); padding-top: 4px;">
+          <div class="dog-expandable-btn" onclick="toggleDogAlertTypesExpand()">
+            <span>? Lo?i c?nh b?o</span>
+            <span id="dogTypesArrow" style="font-size: 10px;">?</span>
+          </div>
+          <div id="dogTypesPanel" class="dog-types-panel" style="display: none;">
+            <div class="dog-sub-item" style="padding-left: 0;">
+              <span>B? h?y</span>
+              <label class="switch-toggle sm">
+                <input type="checkbox" id="dogTypeCancelled" onchange="onDogSettingChanged()" checked>
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="dog-sub-item" style="padding-left: 0;">
+              <span>??ng im (>5p)</span>
+              <label class="switch-toggle sm">
+                <input type="checkbox" id="dogTypeStalled" onchange="onDogSettingChanged()" checked>
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="dog-sub-item" style="padding-left: 0;">
+              <span>L?p l?nh</span>
+              <label class="switch-toggle sm">
+                <input type="checkbox" id="dogTypeLoop" onchange="onDogSettingChanged()" checked>
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="dog-sub-item" style="padding-left: 0;">
+              <span>Ch? duy?t (>2p)</span>
+              <label class="switch-toggle sm">
+                <input type="checkbox" id="dogTypeWaiting" onchange="onDogSettingChanged()" checked>
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- VOICE INPUT LANGUAGE SELECTOR -->
+        <div class="dog-sub-item" style="padding-top: 4px; border-top: 1px dashed rgba(255,255,255,0.08);">
+          <span>Gi?ng n?i:</span>
+          <select id="selectVoiceLang" onchange="onVoiceLangChanged()" class="voice-lang-select">
+            <option value="vi-VN" selected>Ti?ng Vi?t (vi-VN)</option>
+            <option value="en-US">English (en-US)</option>
+          </select>
+        </div>
+      </div>
+
       <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-subtle); padding-top: 8px;">
         <span id="footerUser" style="overflow: hidden; text-overflow: ellipsis; max-width: 190px; color: #4ade80; display: inline-flex; align-items: center; gap: 6px; font-weight: 500; font-size: 12px;">
           <span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 6px rgba(74, 222, 128, 0.6);"></span>
@@ -944,7 +1272,15 @@
 
           <!-- INPUT BAR -->
           <div class="input-bar">
-            <input type="text" id="promptInput" class="chat-input" placeholder="" onkeydown="if(event.key==='Enter') sendPrompt()">
+            <button class="btn-mic" id="btnMic" type="button" onclick="toggleVoiceInput()" title="Nh?p b?ng gi?ng n?i (Ch? ?i?n v?n b?n, kh?ng t? g?i)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+              </svg>
+            </button>
+            <input type="text" id="promptInput"  class="chat-input" placeholder="" onkeydown="if(event.key==='Enter') sendPrompt()">
             <button class="btn-send" onclick="sendPrompt()" title="Gửi yêu cầu">
               ➤
             </button>
@@ -1142,7 +1478,394 @@
           sessionToken = data.session_token;
           localStorage.setItem('anti_session_token', sessionToken);
           localStorage.setItem('anti_user_email', userEmail);
-          checkAuth();
+      
+    /* ============================================================
+       V1.4.0 PART 2: VOICE COMMANDS & ROBO-DOG WATCHDOG
+       ============================================================ */
+
+    // --- Voice Command State ---
+    let isVoiceListening = false;
+    let webSpeechRecognizer = null;
+
+    function getSelectedVoiceLang() {
+      return localStorage.getItem('amr_voice_lang') || 'vi-VN';
+    }
+
+    function onVoiceLangChanged() {
+      const select = document.getElementById('selectVoiceLang');
+      if (select) {
+        localStorage.setItem('amr_voice_lang', select.value);
+      }
+    }
+
+    function setMicListening(listening) {
+      isVoiceListening = !!listening;
+      const btn = document.getElementById('btnMic');
+      if (btn) {
+        if (isVoiceListening) {
+          btn.classList.add('listening');
+        } else {
+          btn.classList.remove('listening');
+        }
+      }
+    }
+
+    function toggleVoiceInput() {
+      if (isVoiceListening) {
+        stopVoiceInput();
+      } else {
+        startVoiceInput();
+      }
+    }
+
+    function startVoiceInput() {
+      const lang = getSelectedVoiceLang();
+
+      // Check Native Android Bridge first
+      if (window.AndroidBridge && window.AndroidBridge.startVoiceInput) {
+        setMicListening(true);
+        window.AndroidBridge.startVoiceInput(lang);
+        return;
+      }
+
+      // Web Speech API fallback
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("Tr?nh duy?t kh?ng h? tr? nh?n di?n gi?ng n?i (Web Speech API). H?y d?ng ?ng d?ng Android ho?c tr?nh duy?t Chrome/Safari.");
+        return;
+      }
+
+      try {
+        if (webSpeechRecognizer) {
+          try { webSpeechRecognizer.abort(); } catch (e) {}
+        }
+        webSpeechRecognizer = new SpeechRecognition();
+        webSpeechRecognizer.lang = lang;
+        webSpeechRecognizer.interimResults = false;
+        webSpeechRecognizer.maxAlternatives = 1;
+
+        webSpeechRecognizer.onstart = function() {
+          setMicListening(true);
+        };
+
+        webSpeechRecognizer.onresult = function(event) {
+          setMicListening(false);
+          if (event.results && event.results.length > 0) {
+            const transcript = event.results[0][0].transcript;
+            onSpeechResult(transcript);
+          }
+        };
+
+        webSpeechRecognizer.onerror = function(event) {
+          setMicListening(false);
+          if (event.error === 'not-allowed') {
+            alert("Vui l?ng c?p quy?n Microphone tr?n tr?nh duy?t ?? s? d?ng gi?ng n?i.");
+          } else if (event.error === 'network') {
+            alert("L?i k?t n?i m?ng khi nh?n di?n gi?ng n?i.");
+          } else if (event.error !== 'no-speech') {
+            console.warn("Speech error:", event.error);
+          }
+        };
+
+        webSpeechRecognizer.onend = function() {
+          setMicListening(false);
+        };
+
+        webSpeechRecognizer.start();
+      } catch (err) {
+        setMicListening(false);
+        alert("Kh?ng th? kh?i ??ng thu ?m: " + err.message);
+      }
+    }
+
+    function stopVoiceInput() {
+      if (window.AndroidBridge && window.AndroidBridge.stopVoiceInput) {
+        window.AndroidBridge.stopVoiceInput();
+      }
+      if (webSpeechRecognizer) {
+        try { webSpeechRecognizer.stop(); } catch (e) {}
+      }
+      setMicListening(false);
+    }
+
+    // Callbacks invoked from AndroidBridge or Web Speech
+    window.onSpeechListening = function(listening) {
+      setMicListening(listening);
+    };
+
+    window.onSpeechResult = function(text) {
+      setMicListening(false);
+      if (!text) return;
+      const input = document.getElementById('promptInput');
+      if (input) {
+        // ALWAYS PREFILL ONLY - NEVER AUTO SEND
+        const currentVal = input.value.trim();
+        input.value = currentVal ? (currentVal + ' ' + text) : text;
+        input.focus();
+      }
+    };
+
+    window.onSpeechError = function(errorMsg) {
+      setMicListening(false);
+      if (errorMsg === 'permission_needed' || errorMsg === 'permission_denied') {
+        alert("?ng d?ng c?n quy?n Microphone ?? s? d?ng t?nh n?ng gi?ng n?i.");
+      } else if (errorMsg === 'network_error') {
+        alert("L?i k?t n?i m?ng gi?ng n?i. Vui l?ng th? l?i.");
+      } else if (errorMsg === 'not_supported') {
+        alert("Thi?t b? ch?a h? tr? d?ch v? gi?ng n?i Google Speech.");
+      } else if (errorMsg && errorMsg !== 'no_match') {
+        console.warn("Voice input error:", errorMsg);
+      }
+    };
+
+    // --- Robo-Dog Watchdog Settings & Sound ---
+    const DEFAULT_DOG_SETTINGS = {
+      enabled: true,
+      popup_enabled: true,
+      bark_enabled: false,
+      vibration_enabled: true,
+      notifications_enabled: true,
+      alert_types: {
+        cancelled: true,
+        stalled: true,
+        loop: true,
+        waiting: true
+      }
+    };
+
+    function loadWatchdogSettings() {
+      try {
+        const raw = localStorage.getItem('amr_watchdog_settings');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return Object.assign({}, DEFAULT_DOG_SETTINGS, parsed, {
+            alert_types: Object.assign({}, DEFAULT_DOG_SETTINGS.alert_types, parsed.alert_types || {})
+          });
+        }
+      } catch (e) {}
+      return Object.assign({}, DEFAULT_DOG_SETTINGS);
+    }
+
+    function saveWatchdogSettings(cfg) {
+      try {
+        localStorage.setItem('amr_watchdog_settings', JSON.stringify(cfg));
+      } catch (e) {}
+      // Sync to AndroidBridge
+      if (window.AndroidBridge && window.AndroidBridge.syncWatchdogSettings) {
+        try {
+          window.AndroidBridge.syncWatchdogSettings(JSON.stringify(cfg));
+        } catch (e) {}
+      }
+      // Sync to PC bridge backend
+      if (sessionToken) {
+        fetch(`${API_BASE}/api/remote/watchdog/settings`, {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify(cfg)
+        }).catch(() => {});
+      }
+    }
+
+    function applyDogSettingsToUI(cfg) {
+      const master = document.getElementById('toggleDogMaster');
+      if (master) master.checked = !!cfg.enabled;
+
+      const sub = document.getElementById('dogSubSettings');
+      if (sub) {
+        sub.style.opacity = cfg.enabled ? '1' : '0.4';
+        sub.style.pointerEvents = cfg.enabled ? 'auto' : 'none';
+      }
+
+      const popup = document.getElementById('toggleDogPopup');
+      if (popup) popup.checked = !!cfg.popup_enabled;
+
+      const bark = document.getElementById('toggleDogBark');
+      if (bark) bark.checked = !!cfg.bark_enabled;
+
+      const vib = document.getElementById('toggleDogVibrate');
+      if (vib) vib.checked = !!cfg.vibration_enabled;
+
+      const notifs = document.getElementById('toggleDogNotifs');
+      if (notifs) notifs.checked = !!cfg.notifications_enabled;
+
+      const tCancel = document.getElementById('dogTypeCancelled');
+      if (tCancel) tCancel.checked = !!(cfg.alert_types && cfg.alert_types.cancelled);
+
+      const tStall = document.getElementById('dogTypeStalled');
+      if (tStall) tStall.checked = !!(cfg.alert_types && cfg.alert_types.stalled);
+
+      const tLoop = document.getElementById('dogTypeLoop');
+      if (tLoop) tLoop.checked = !!(cfg.alert_types && cfg.alert_types.loop);
+
+      const tWait = document.getElementById('dogTypeWaiting');
+      if (tWait) tWait.checked = !!(cfg.alert_types && cfg.alert_types.waiting);
+
+      const langSelect = document.getElementById('selectVoiceLang');
+      if (langSelect) langSelect.value = getSelectedVoiceLang();
+    }
+
+    function onDogSettingChanged() {
+      const cfg = {
+        enabled: document.getElementById('toggleDogMaster') ? document.getElementById('toggleDogMaster').checked : true,
+        popup_enabled: document.getElementById('toggleDogPopup') ? document.getElementById('toggleDogPopup').checked : true,
+        bark_enabled: document.getElementById('toggleDogBark') ? document.getElementById('toggleDogBark').checked : false,
+        vibration_enabled: document.getElementById('toggleDogVibrate') ? document.getElementById('toggleDogVibrate').checked : true,
+        notifications_enabled: document.getElementById('toggleDogNotifs') ? document.getElementById('toggleDogNotifs').checked : true,
+        alert_types: {
+          cancelled: document.getElementById('dogTypeCancelled') ? document.getElementById('dogTypeCancelled').checked : true,
+          stalled: document.getElementById('dogTypeStalled') ? document.getElementById('dogTypeStalled').checked : true,
+          loop: document.getElementById('dogTypeLoop') ? document.getElementById('dogTypeLoop').checked : true,
+          waiting: document.getElementById('dogTypeWaiting') ? document.getElementById('dogTypeWaiting').checked : true
+        }
+      };
+      applyDogSettingsToUI(cfg);
+      saveWatchdogSettings(cfg);
+    }
+
+    function toggleDogAlertTypesExpand() {
+      const panel = document.getElementById('dogTypesPanel');
+      const arrow = document.getElementById('dogTypesArrow');
+      if (panel) {
+        const isHidden = panel.style.display === 'none';
+        panel.style.display = isHidden ? 'flex' : 'none';
+        if (arrow) arrow.textContent = isHidden ? '?' : '?';
+      }
+    }
+
+    function playSynthBark() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        // Realistic double-bark audio synthesis using frequency sweep
+        const osc1 = ctx.createOscillator();
+        const gain1 = ctx.createGain();
+        osc1.type = 'triangle';
+        osc1.frequency.setValueAtTime(460, now);
+        osc1.frequency.exponentialRampToValueAtTime(140, now + 0.12);
+        gain1.gain.setValueAtTime(0.3, now);
+        gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+        osc1.connect(gain1);
+        gain1.connect(ctx.destination);
+        osc1.start(now);
+        osc1.stop(now + 0.15);
+
+        setTimeout(() => {
+          try {
+            const ctx2 = new AudioCtx();
+            const now2 = ctx2.currentTime;
+            const osc2 = ctx2.createOscillator();
+            const gain2 = ctx2.createGain();
+            osc2.type = 'triangle';
+            osc2.frequency.setValueAtTime(420, now2);
+            osc2.frequency.exponentialRampToValueAtTime(120, now2 + 0.13);
+            gain2.gain.setValueAtTime(0.28, now2);
+            gain2.gain.exponentialRampToValueAtTime(0.01, now2 + 0.15);
+            osc2.connect(gain2);
+            gain2.connect(ctx2.destination);
+            osc2.start(now2);
+            osc2.stop(now2 + 0.16);
+          } catch (e) {}
+        }, 150);
+      } catch (e) {}
+    }
+
+    function triggerWatchdogVibrate() {
+      try {
+        if (navigator.vibrate) {
+          navigator.vibrate([150, 80, 150]);
+        }
+      } catch (e) {}
+    }
+
+    // --- Robo-Dog Popup Handlers ---
+    function showRoboDogPopup(reason, alertType) {
+      const popup = document.getElementById('roboDogPopup');
+      const reasonEl = document.getElementById('roboDogReasonText');
+      const badgeEl = document.getElementById('roboDogTypeTag');
+      if (!popup) return;
+
+      if (reasonEl) reasonEl.textContent = reason || "Agent c?n s? ch? ? c?a b?n!";
+      if (badgeEl) {
+        const typeLabels = {
+          cancelled: 'B? H?Y',
+          stalled: '??NG IM',
+          loop: 'L?P L?NH',
+          waiting: 'CH? DUY?T'
+        };
+        badgeEl.textContent = typeLabels[alertType] || 'C?NH B?O';
+      }
+      popup.style.display = 'block';
+    }
+
+    function dismissRoboDogPopup() {
+      const popup = document.getElementById('roboDogPopup');
+      if (popup) popup.style.display = 'none';
+    }
+
+    function handleRoboDogContinue() {
+      // ONLY PREFILLS "continue" - NEVER SENDS AUTOMATICALLY!
+      const input = document.getElementById('promptInput');
+      if (input) {
+        input.value = "continue";
+        input.focus();
+      }
+      dismissRoboDogPopup();
+    }
+
+    async function handleRoboDogStop() {
+      if (!confirm("B?n c? ch?c ch?n mu?n D?NG agent n?y kh?ng?")) return;
+      try {
+        await fetch(`${API_BASE}/api/remote/agent/stop`, {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ conversation_id: currentConversationId })
+        });
+      } catch (e) {}
+      dismissRoboDogPopup();
+    }
+
+    async function handleRoboDogSnooze() {
+      try {
+        await fetch(`${API_BASE}/api/remote/watchdog/snooze`, {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ minutes: 30 })
+        });
+      } catch (e) {}
+      dismissRoboDogPopup();
+    }
+
+    // Update onAgentEventReceived for watchdog alerts
+    const _origOnAgentEventReceived = onAgentEventReceived;
+    onAgentEventReceived = function(ev) {
+      if (ev && ev.type === 'watchdog_alert') {
+        const cfg = loadWatchdogSettings();
+        if (cfg.enabled) {
+          const atype = ev.alert_type || ev.command || '';
+          const typeAllowed = !atype || (cfg.alert_types && cfg.alert_types[atype] !== false);
+          if (typeAllowed) {
+            if (cfg.popup_enabled) {
+              showRoboDogPopup(ev.summary, atype);
+            }
+            if (cfg.bark_enabled) {
+              playSynthBark();
+            }
+            if (cfg.vibration_enabled) {
+              triggerWatchdogVibrate();
+            }
+          }
+        }
+      }
+      _origOnAgentEventReceived(ev);
+    };
+
+    // Initialize Watchdog settings on page load
+    applyDogSettingsToUI(loadWatchdogSettings());
+
+    checkAuth();
         } else {
           document.getElementById('pairError').innerText = data.error || "Mã xác thực không đúng";
         }
@@ -1612,5 +2335,46 @@
 </body>
 </html>
   </script>
+</script>
+
+  <!-- ROBO-DOG POPUP MASCOT -->
+  <div id="roboDogPopup" class="robodog-popup" style="display: none;">
+    <div class="robodog-header">
+      <div class="robodog-avatar">
+        <!-- Cute Cybernetic Dog SVG Mascot -->
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c8ff00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 5.172C10 3.782 8.423 2.679 6.5 3c-2.823.47-4.113 6.006-4 7 .08.703 1.8 1.974 3.5 1.5"></path>
+          <path d="M14 5.172C14 3.782 15.577 2.679 17.5 3c2.823.47 4.113 6.006 4 7-.08.703-1.8 1.974-3.5 1.5"></path>
+          <rect x="5" y="8" width="14" height="12" rx="3"></rect>
+          <circle cx="9" cy="13" r="1.5" fill="#c8ff00"></circle>
+          <circle cx="15" cy="13" r="1.5" fill="#c8ff00"></circle>
+          <path d="M10 16.5h4"></path>
+          <line x1="12" y1="5" x2="12" y2="8"></line>
+          <circle cx="12" cy="4" r="1" fill="#c8ff00"></circle>
+        </svg>
+      </div>
+      <div class="robodog-title-group">
+        <div class="robodog-title">
+          <span>Robo-Dog Watchdog</span>
+          <span class="robodog-badge" id="roboDogTypeTag">C?NH B?O</span>
+        </div>
+      </div>
+      <button class="robodog-close" onclick="dismissRoboDogPopup()" title="??ng">?</button>
+    </div>
+    <div class="robodog-reason" id="roboDogReasonText">
+      Ph?t hi?n agent c?n ch? ?...
+    </div>
+    <div class="robodog-actions">
+      <button class="robodog-btn robodog-btn-continue" onclick="handleRoboDogContinue()" title="?i?n 'continue' v?o khung chat (kh?ng t? g?i)">
+        Ti?p t?c
+      </button>
+      <button class="robodog-btn robodog-btn-stop" onclick="handleRoboDogStop()" title="D?ng agent">
+        D?ng
+      </button>
+      <button class="robodog-btn robodog-btn-snooze" onclick="handleRoboDogSnooze()" title="T?m d?ng c?nh b?o 30 ph?t">
+        T?m d?ng 30p
+      </button>
+    </div>
+  </div>
 </body>
 </html>

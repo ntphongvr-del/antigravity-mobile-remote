@@ -26,6 +26,9 @@ public class MainActivity extends Activity {
     private WebView webView;
     private SharedPreferences prefs;
     private String currentServerBase = "";
+    private android.speech.SpeechRecognizer speechRecognizer;
+    private String pendingSpeechLang = "vi-VN";
+    public static volatile boolean isAppInForeground = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -105,6 +108,174 @@ public class MainActivity extends Activity {
         } else {
             showSetupScreen();
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        isAppInForeground = true;
+        if (prefs != null) prefs.edit().putBoolean("is_in_foreground", true).apply();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        isAppInForeground = false;
+        if (prefs != null) prefs.edit().putBoolean("is_in_foreground", false).apply();
+    }
+
+    @Override
+    protected void onDestroy() {
+        isAppInForeground = false;
+        if (prefs != null) prefs.edit().putBoolean("is_in_foreground", false).apply();
+        if (speechRecognizer != null) {
+            try { speechRecognizer.destroy(); } catch (Exception e) {}
+            speechRecognizer = null;
+        }
+        super.onDestroy();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 102) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                initAndStartSpeech(pendingSpeechLang);
+            } else {
+                Toast.makeText(this, "C?n c?p quy?n Microphone ?? s? d?ng gi?ng n?i!", Toast.LENGTH_SHORT).show();
+                sendSpeechEvent("onSpeechError", "permission_denied");
+            }
+        }
+    }
+
+    public void startListening(final String lang) {
+        this.pendingSpeechLang = (lang != null && !lang.isEmpty()) ? lang : "vi-VN";
+        if (Build.VERSION.SDK_INT >= 23) {
+            if (checkSelfPermission("android.permission.RECORD_AUDIO") != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, 102);
+                sendSpeechEvent("onSpeechError", "permission_needed");
+                return;
+            }
+        }
+        initAndStartSpeech(pendingSpeechLang);
+    }
+
+    private void initAndStartSpeech(final String lang) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (speechRecognizer != null) {
+                        speechRecognizer.destroy();
+                        speechRecognizer = null;
+                    }
+                    if (!android.speech.SpeechRecognizer.isRecognitionAvailable(MainActivity.this)) {
+                        sendSpeechEvent("onSpeechError", "not_supported");
+                        return;
+                    }
+                    speechRecognizer = android.speech.SpeechRecognizer.createSpeechRecognizer(MainActivity.this);
+                    speechRecognizer.setRecognitionListener(new android.speech.RecognitionListener() {
+                        @Override
+                        public void onReadyForSpeech(Bundle params) {
+                            sendSpeechStatus(true);
+                        }
+                        @Override
+                        public void onBeginningOfSpeech() {}
+                        @Override
+                        public void onRmsChanged(float rmsdB) {}
+                        @Override
+                        public void onBufferReceived(byte[] buffer) {}
+                        @Override
+                        public void onEndOfSpeech() {
+                            sendSpeechStatus(false);
+                        }
+                        @Override
+                        public void onError(int error) {
+                            sendSpeechStatus(false);
+                            String msg = "speech_error_" + error;
+                            if (error == android.speech.SpeechRecognizer.ERROR_NETWORK || error == android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT) {
+                                msg = "network_error";
+                            } else if (error == android.speech.SpeechRecognizer.ERROR_NO_MATCH) {
+                                msg = "no_match";
+                            } else if (error == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                                msg = "permission_needed";
+                            }
+                            sendSpeechEvent("onSpeechError", msg);
+                        }
+                        @Override
+                        public void onResults(Bundle results) {
+                            sendSpeechStatus(false);
+                            if (results != null) {
+                                java.util.ArrayList<String> matches = results.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                                if (matches != null && !matches.isEmpty()) {
+                                    sendSpeechResult(matches.get(0));
+                                }
+                            }
+                        }
+                        @Override
+                        public void onPartialResults(Bundle partialResults) {}
+                        @Override
+                        public void onEvent(int eventType, Bundle params) {}
+                    });
+
+                    Intent intent = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                    intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                    intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, lang);
+                    intent.putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+                    speechRecognizer.startListening(intent);
+                } catch (Exception e) {
+                    sendSpeechStatus(false);
+                    sendSpeechEvent("onSpeechError", e.getMessage() != null ? e.getMessage() : "unknown_error");
+                }
+            }
+        });
+    }
+
+    public void stopListening() {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (speechRecognizer != null) {
+                    try { speechRecognizer.stopListening(); } catch (Exception e) {}
+                }
+                sendSpeechStatus(false);
+            }
+        });
+    }
+
+    private void sendSpeechStatus(final boolean listening) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (webView != null) {
+                    webView.evaluateJavascript("if (window.onSpeechListening) { window.onSpeechListening(" + listening + "); }", null);
+                }
+            }
+        });
+    }
+
+    private void sendSpeechResult(final String text) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (webView != null && text != null) {
+                    String safeJson = org.json.JSONObject.quote(text);
+                    webView.evaluateJavascript("if (window.onSpeechResult) { window.onSpeechResult(" + safeJson + "); }", null);
+                }
+            }
+        });
+    }
+
+    private void sendSpeechEvent(final String funcName, final String message) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (webView != null) {
+                    String safeMsg = message != null ? org.json.JSONObject.quote(message) : "''";
+                    webView.evaluateJavascript("if (window." + funcName + ") { window." + funcName + "(" + safeMsg + "); }", null);
+                }
+            }
+        });
     }
 
     private void showSetupScreen() {
@@ -203,6 +374,55 @@ public class MainActivity extends Activity {
                     showSetupScreen();
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void startVoiceInput(final String lang) {
+            MainActivity.this.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    MainActivity.this.startListening(lang);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stopVoiceInput() {
+            MainActivity.this.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    MainActivity.this.stopListening();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean isVoiceAvailable() {
+            return android.speech.SpeechRecognizer.isRecognitionAvailable(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void syncWatchdogSettings(final String settingsJson) {
+            if (settingsJson == null) return;
+            try {
+                org.json.JSONObject obj = new org.json.JSONObject(settingsJson);
+                SharedPreferences.Editor editor = prefs.edit();
+                editor.putString("watchdog_settings", settingsJson);
+                if (obj.has("enabled")) editor.putBoolean("watchdog_master_enabled", obj.optBoolean("enabled", true));
+                if (obj.has("popup_enabled")) editor.putBoolean("watchdog_popup_enabled", obj.optBoolean("popup_enabled", true));
+                if (obj.has("bark_enabled")) editor.putBoolean("watchdog_bark_enabled", obj.optBoolean("bark_enabled", false));
+                if (obj.has("vibration_enabled")) editor.putBoolean("watchdog_vibration_enabled", obj.optBoolean("vibration_enabled", true));
+                if (obj.has("notifications_enabled")) editor.putBoolean("watchdog_notifications_enabled", obj.optBoolean("notifications_enabled", true));
+                
+                org.json.JSONObject types = obj.optJSONObject("alert_types");
+                if (types != null) {
+                    editor.putBoolean("watchdog_type_cancelled", types.optBoolean("cancelled", true));
+                    editor.putBoolean("watchdog_type_stalled", types.optBoolean("stalled", true));
+                    editor.putBoolean("watchdog_type_loop", types.optBoolean("loop", true));
+                    editor.putBoolean("watchdog_type_waiting", types.optBoolean("waiting", true));
+                }
+                editor.apply();
+            } catch (Exception e) {}
         }
 
         @JavascriptInterface

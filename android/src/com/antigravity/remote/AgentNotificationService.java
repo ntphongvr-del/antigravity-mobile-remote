@@ -25,6 +25,7 @@ import java.util.regex.Pattern;
 public class AgentNotificationService extends Service {
     public static final String CHANNEL_ID = "Agent";
     public static final String CHANNEL_NAME = "Agent Notifications";
+    public static final String WATCHDOG_CHANNEL_ID = "Watchdog";
     public static final String ACTION_APPROVE = "com.antigravity.remote.ACTION_APPROVE";
     public static final String ACTION_REJECT = "com.antigravity.remote.ACTION_REJECT";
     public static final String EXTRA_PENDING_ID = "pending_id";
@@ -170,6 +171,54 @@ public class AgentNotificationService extends Service {
 
     private void postAgentNotification(JSONObject ev) {
         String type = ev.optString("type", "done");
+        if ("watchdog_alert".equals(type)) {
+            SharedPreferences prefs = getSharedPreferences("antigravity_prefs", Context.MODE_PRIVATE);
+            boolean inForeground = prefs.getBoolean("is_in_foreground", false) || MainActivity.isAppInForeground;
+            if (inForeground) {
+                // Suppressed while app is in foreground
+                return;
+            }
+            boolean master = prefs.getBoolean("watchdog_master_enabled", true);
+            boolean notifs = prefs.getBoolean("watchdog_notifications_enabled", true);
+            if (!master || !notifs) {
+                return;
+            }
+            String alertType = ev.optString("alert_type", "");
+            if (alertType.isEmpty()) {
+                alertType = ev.optString("command", "");
+            }
+            if (!alertType.isEmpty()) {
+                boolean typeEnabled = prefs.getBoolean("watchdog_type_" + alertType, true);
+                if (!typeEnabled) return;
+            }
+
+            int notifId = (int) System.currentTimeMillis();
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+
+            Intent openIntent = new Intent(this, MainActivity.class);
+            openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            PendingIntent pOpen = PendingIntent.getActivity(this, notifId, openIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+            Notification.Builder b;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                b = new Notification.Builder(this, WATCHDOG_CHANNEL_ID);
+            } else {
+                b = new Notification.Builder(this);
+            }
+
+            String dogTitle = ev.optString("title", "C?nh b?o Ch? Robot");
+            String dogSummary = ev.optString("summary", "Robo-dog ph?t hi?n agent c?n ch? ?");
+            b.setContentTitle(dogTitle)
+             .setContentText(dogSummary)
+             .setSmallIcon(R.mipmap.ic_launcher)
+             .setContentIntent(pOpen)
+             .setPriority(Notification.PRIORITY_LOW)
+             .setAutoCancel(true);
+
+            nm.notify(notifId, b.build());
+            return;
+        }
         String title = ev.optString("title", "Antigravity Agent");
         String summary = ev.optString("summary", "");
         String actionCmd = ev.optString("command", "");
@@ -263,9 +312,15 @@ public class AgentNotificationService extends Service {
             ch.enableLights(true);
             ch.setLightColor(Color.GREEN);
             ch.enableVibration(true);
+            NotificationChannel dogCh = new NotificationChannel(WATCHDOG_CHANNEL_ID, "C?nh b?o Ch? Robot (Watchdog)", NotificationManager.IMPORTANCE_LOW);
+            dogCh.setDescription("Th?ng b?o ?? ?u ti?n th?p t? ch? robot gi?m s?t Agent");
+            dogCh.enableLights(false);
+            dogCh.enableVibration(false);
+
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) {
                 nm.createNotificationChannel(ch);
+                nm.createNotificationChannel(dogCh);
             }
         }
     }

@@ -14,6 +14,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE_DIR)
 
 from bridge.rpc_client import get_live_language_server_rpc
+from bridge.watchdog import RoboDogWatchdog
 
 # Patterns to detect destructive / high-risk commands
 DESTRUCTIVE_PATTERNS = [
@@ -75,6 +76,7 @@ class AgentWatcher:
         self._last_step_hashes = {}  # conversation_id -> last inspected step signature
         self._last_step_indices = {}  # conversation_id -> max step_index seen
         self._recent_event_dedupe = {}  # (cid, type, step_idx) -> timestamp
+        self.watchdog = RoboDogWatchdog()
         self._running = False
         self._watcher_thread = None
 
@@ -129,6 +131,7 @@ class AgentWatcher:
                 "command": str(command)[:500] if command else "",
                 "step_index": step_index,
                 "is_destructive": bool(is_destructive),
+                "alert_type": str(command)[:50] if event_type == "watchdog_alert" else "",
                 "created_at": now
             }
             self.events.append(evt)
@@ -463,6 +466,12 @@ class AgentWatcher:
                             self.emit_event(convo_id, "done", "Turn Finished", summary_text, step_index=step_idx)
                     elif status == "DONE" and stype == "GENERIC":
                         self.conversation_states[convo_id] = "running"
+
+                    # Run watchdog analysis on current conversation
+                    cur_st = self.conversation_states.get(convo_id, "running" if status == "RUNNING" else "done")
+                    dog_alerts = self.watchdog.check_transcript_and_state(convo_id, cur_st, tail_entries)
+                    for da in dog_alerts:
+                        self.emit_event(convo_id, "watchdog_alert", "Cảnh báo Robo-Dog", da["reason"], command=da["type"])
             except Exception:
                 pass
 

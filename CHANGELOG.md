@@ -2,7 +2,35 @@
 
 All notable changes to the `antigravity-mobile-remote` project are documented in this file.
 
-## [1.4.0] - 2026-10-31 (Part 1)
+## [1.4.0] - 2026-11-01
+
+### Added
+- **Voice Commands (Speech-to-Text)**:
+  - Microphone button integrated in chat input bar with active pulse animation.
+  - Web Speech API support for PWA / desktop web browsers.
+  - Native `SpeechRecognizer` integration for Android WebView via `AndroidBridge` with runtime `RECORD_AUDIO` permission handling on first tap.
+  - Language selection: Vietnamese (`vi-VN`, default) and English (`en-US`), persisted in `localStorage`.
+  - Safety guarantee: Recognized voice text is **prefilled only** into the input box; never sent automatically.
+- **Robo-Dog Watchdog (Passive Sentinel)**:
+  - Background detection of four critical agent execution conditions:
+    1. `cancelled`: Agent execution was cancelled by user.
+    2. `stalled`: Agent is running but produced no new step for > 5 minutes.
+    3. `loop`: Same tool call or output repeated 3 times within 10 steps.
+    4. `waiting`: Approval or user interaction pending for > 2 minutes.
+  - Debounce: Maximum 1 alert per type per 10 minutes; automatically clears when resolved.
+  - Snooze: 30-minute silence function (`POST /api/remote/watchdog/snooze`).
+  - Interactive mascot popup card with quick actions:
+    - "Ti?p t?c" (`Continue`): Prefills `"continue"` into chat input (never sends).
+    - "D?ng" (`Stop`): Calls Cascade cancellation with user confirmation.
+    - "T?m d?ng 30p" (`Snooze`): Snoozes watchdog alerts for 30 minutes.
+  - Safety guarantee: Watchdog alerts only; never executes commands, approves, or sends messages autonomously.
+  - Audio & tactile alerts: Web Audio API synth double-bark and device vibration (`navigator.vibrate`).
+  - Low-priority Android background notification channel (`Watchdog`), suppressed while app is in foreground.
+- **Settings & Preferences Management**:
+  - Left drawer menu ("DANH M?C") settings group directly under background notifications switch.
+  - Master toggle ("Ch? robot canh agent") and compact sub-switches: Popup, Bark sound, Vibration, System notifications.
+  - Expandable "Lo?i c?nh b?o" group: B? h?y, ??ng im, L?p l?nh, Ch? duy?t.
+  - Full bidirectional persistence between `localStorage`, Android `SharedPreferences`, and PC bridge API.
 
 ### Added
 - **One-Click Windows Portable Executable (`AntigravityRemote.exe`)**:

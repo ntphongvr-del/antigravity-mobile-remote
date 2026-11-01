@@ -192,6 +192,28 @@ def handle_remote_get(handler, path):
         handler.respond_json({"success": True, "pending": pending_list})
         return True
 
+    elif base_path == "/api/remote/watchdog/settings":
+        if not require_session(handler):
+            return True
+        handler.respond_json({
+            "success": True,
+            "settings": agent_watcher.watchdog.settings,
+            "is_snoozed": agent_watcher.watchdog.is_snoozed(),
+            "snooze_until": agent_watcher.watchdog.snooze_until
+        })
+        return True
+
+    elif base_path == "/api/remote/watchdog/alerts":
+        if not require_session(handler):
+            return True
+        alerts = list(agent_watcher.watchdog.active_alerts.values())
+        handler.respond_json({
+            "success": True,
+            "alerts": alerts,
+            "is_snoozed": agent_watcher.watchdog.is_snoozed()
+        })
+        return True
+
     elif base_path == "/api/remote/conversation/history":
         if not require_session(handler):
             return True
@@ -334,6 +356,24 @@ def handle_remote_post(handler, path, body):
             return True
         ok, msg = agent_watcher.stop_cascade(cid)
         handler.respond_json({"success": ok, "message": msg}, status=200 if ok else 500)
+        return True
+
+    elif path == "/api/remote/watchdog/settings":
+        if not require_session(handler, body):
+            return True
+        new_settings = body.get("settings", {}) if isinstance(body, dict) else {}
+        agent_watcher.watchdog.update_settings(new_settings)
+        handler.respond_json({"success": True, "settings": agent_watcher.watchdog.settings})
+        return True
+
+    elif path == "/api/remote/watchdog/snooze":
+        if not require_session(handler, body):
+            return True
+        dur = float(body.get("duration", 1800.0)) if isinstance(body, dict) else 1800.0
+        # Cap duration between 60s and 86400s
+        dur = max(60.0, min(dur, 86400.0))
+        agent_watcher.watchdog.snooze(dur)
+        handler.respond_json({"success": True, "snoozed": True, "snooze_until": agent_watcher.watchdog.snooze_until})
         return True
 
     # 4. APPROVE / REJECT PENDING ACTIONS
