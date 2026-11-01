@@ -98,6 +98,22 @@ public class MainActivity extends Activity {
                     }
                 });
             }
+
+            @Override
+            public boolean onJsAlert(WebView view, String url, String message, final android.webkit.JsResult result) {
+                new android.app.AlertDialog.Builder(MainActivity.this)
+                    .setTitle("Antigravity")
+                    .setMessage(message)
+                    .setPositiveButton(android.R.string.ok, new android.content.DialogInterface.OnClickListener() {
+                        public void onClick(android.content.DialogInterface dialog, int which) {
+                            result.confirm();
+                        }
+                    })
+                    .setCancelable(false)
+                    .create()
+                    .show();
+                return true;
+            }
         });
 
         setContentView(webView);
@@ -148,16 +164,45 @@ public class MainActivity extends Activity {
         }
     }
 
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 103) {
+            sendSpeechStatus(false);
+            if (resultCode == RESULT_OK && data != null) {
+                java.util.ArrayList<String> matches = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+                if (matches != null && !matches.isEmpty()) {
+                    sendSpeechResult(matches.get(0));
+                }
+            }
+        }
+    }
+
     public void startListening(final String lang) {
         this.pendingSpeechLang = (lang != null && !lang.isEmpty()) ? lang : "vi-VN";
         if (Build.VERSION.SDK_INT >= 23) {
             if (checkSelfPermission("android.permission.RECORD_AUDIO") != PackageManager.PERMISSION_GRANTED) {
                 requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, 102);
-                sendSpeechEvent("onSpeechError", "permission_needed");
                 return;
             }
         }
         initAndStartSpeech(pendingSpeechLang);
+    }
+
+    private void launchSpeechDialog(final String lang) {
+        try {
+            Intent intent = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+            intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, lang);
+            intent.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Nói với Antigravity...");
+            startActivityForResult(intent, 103);
+            sendSpeechStatus(true);
+        } catch (Exception ex) {
+            sendSpeechStatus(false);
+            sendSpeechEvent("onSpeechError", "not_supported");
+            Toast.makeText(this, "Thiết bị chưa cài đặt hoặc bật Google Voice!", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void initAndStartSpeech(final String lang) {
@@ -166,14 +211,18 @@ public class MainActivity extends Activity {
             public void run() {
                 try {
                     if (speechRecognizer != null) {
-                        speechRecognizer.destroy();
+                        try { speechRecognizer.destroy(); } catch (Exception ignored) {}
                         speechRecognizer = null;
                     }
                     if (!android.speech.SpeechRecognizer.isRecognitionAvailable(MainActivity.this)) {
-                        sendSpeechEvent("onSpeechError", "not_supported");
+                        launchSpeechDialog(lang);
                         return;
                     }
                     speechRecognizer = android.speech.SpeechRecognizer.createSpeechRecognizer(MainActivity.this);
+                    if (speechRecognizer == null) {
+                        launchSpeechDialog(lang);
+                        return;
+                    }
                     speechRecognizer.setRecognitionListener(new android.speech.RecognitionListener() {
                         @Override
                         public void onReadyForSpeech(Bundle params) {
@@ -192,6 +241,10 @@ public class MainActivity extends Activity {
                         @Override
                         public void onError(int error) {
                             sendSpeechStatus(false);
+                            if (error == android.speech.SpeechRecognizer.ERROR_CLIENT || error == android.speech.SpeechRecognizer.ERROR_SERVER) {
+                                launchSpeechDialog(lang);
+                                return;
+                            }
                             String msg = "speech_error_" + error;
                             if (error == android.speech.SpeechRecognizer.ERROR_NETWORK || error == android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT) {
                                 msg = "network_error";
@@ -219,13 +272,13 @@ public class MainActivity extends Activity {
                     });
 
                     Intent intent = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                    intent.putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
                     intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                     intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, lang);
                     intent.putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
                     speechRecognizer.startListening(intent);
                 } catch (Exception e) {
-                    sendSpeechStatus(false);
-                    sendSpeechEvent("onSpeechError", e.getMessage() != null ? e.getMessage() : "unknown_error");
+                    launchSpeechDialog(lang);
                 }
             }
         });
@@ -289,6 +342,11 @@ public class MainActivity extends Activity {
 
         if (targetUrl.isEmpty()) {
             Toast.makeText(this, "Vui lòng nhập link hoặc mã kết nối!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (targetUrl.contains("@") && !targetUrl.startsWith("http://") && !targetUrl.startsWith("https://")) {
+            Toast.makeText(this, "Đây là ô nhập link PC (ví dụ: https://anti.volumevein.com), chưa phải ô điền email!", Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -477,7 +535,7 @@ public class MainActivity extends Activity {
         "    <p class='sub'>Đồng bộ trực tiếp với Antigravity PC của bạn</p>" +
         "    <label class='input-label'>Mã hoặc Link kết nối từ PC</label>" +
         "    <div class='input-wrapper'>" +
-        "      <input type='text' id='codeUrlInput' placeholder='https://xxxx.trycloudflare.com' spellcheck='false' autocomplete='off'>" +
+        "      <input type='text' id='codeUrlInput' placeholder='https://anti.volumevein.com' spellcheck='false' autocomplete='off'>" +
         "    </div>" +
         "    <div class='btn-row'>" +
         "      <button type='button' class='btn-paste' onclick='doPaste()'>📋 Dán từ bộ nhớ tạm</button>" +
