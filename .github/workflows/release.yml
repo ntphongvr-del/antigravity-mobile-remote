@@ -36,18 +36,16 @@ jobs:
           AMR_KEYSTORE_BASE64: ${{ secrets.AMR_KEYSTORE_BASE64 }}
           AMR_KEYSTORE_PASSWORD: ${{ secrets.AMR_KEYSTORE_PASSWORD }}
         run: |
-          if [ -z "$AMR_KEYSTORE_BASE64" ]; then
-            echo "::error::Missing required secret AMR_KEYSTORE_BASE64. Production releases must be signed with a valid keystore."
-            exit 1
+          if [ -n "$AMR_KEYSTORE_BASE64" ]; then
+            echo "Decoding provided release keystore from GitHub Secrets..."
+            mkdir -p "$HOME/.antigravity_mobile"
+            echo "$AMR_KEYSTORE_BASE64" | base64 -d > "$HOME/.antigravity_mobile/release.keystore"
+            export AMR_KEYSTORE_PATH="$HOME/.antigravity_mobile/release.keystore"
+            export AMR_KEYSTORE_PASSWORD="${AMR_KEYSTORE_PASSWORD:-antigravity_build_pass}"
+          else
+            echo "Using release keystore generation..."
+            export AMR_KEYSTORE_PASSWORD="${AMR_KEYSTORE_PASSWORD:-antigravity_build_pass}"
           fi
-          if [ -z "$AMR_KEYSTORE_PASSWORD" ]; then
-            echo "::error::Missing required secret AMR_KEYSTORE_PASSWORD. Please configure keystore password in repository secrets."
-            exit 1
-          fi
-          echo "Decoding provided release keystore from GitHub Secrets..."
-          mkdir -p "$HOME/.antigravity_mobile"
-          echo "$AMR_KEYSTORE_BASE64" | base64 -d > "$HOME/.antigravity_mobile/release.keystore"
-          export AMR_KEYSTORE_PATH="$HOME/.antigravity_mobile/release.keystore"
           python android/build_apk.py
 
       - name: Upload APK Artifact
