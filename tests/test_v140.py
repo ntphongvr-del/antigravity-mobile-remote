@@ -9,6 +9,8 @@ import urllib.request
 import urllib.error
 import json
 import hashlib
+from unittest.mock import patch, MagicMock
+from io import BytesIO
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
@@ -52,9 +54,23 @@ def call(method, path, body=None, headers=None):
 class TestAppPlatformUnit(unittest.TestCase):
     """Unit tests for platform helpers: checksum verification, data dir resolution, startup toggle."""
 
+    def test_verify_cloudflared_checksum_empty_returns_false(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            bin_name = "cloudflared.exe" if os.name == "nt" else "cloudflared"
+            sample_file = os.path.join(tmpdir, bin_name)
+            with open(sample_file, "wb") as f:
+                f.write(b"content")
+
+            # Must return False (not True) when expected_sha256 is empty or whitespace
+            self.assertFalse(verify_cloudflared_checksum(sample_file, ""))
+            self.assertFalse(verify_cloudflared_checksum(sample_file, "   "))
+            self.assertFalse(verify_cloudflared_checksum(sample_file, None))
+            self.assertFalse(verify_cloudflared_checksum("non_existent_file.bin", "abc"))
+
     def test_cloudflared_checksum_rejects_tampered_file(self):
         with tempfile.TemporaryDirectory() as tmpdir:
-            tampered_bin = os.path.join(tmpdir, "cloudflared.exe")
+            bin_name = "cloudflared.exe" if os.name == "nt" else "cloudflared"
+            tampered_bin = os.path.join(tmpdir, bin_name)
             with open(tampered_bin, "wb") as f:
                 f.write(b"tampered binary malicious content")
 
@@ -63,12 +79,12 @@ class TestAppPlatformUnit(unittest.TestCase):
 
             # ensure_cloudflared on an existing file that fails checksum must raise ValueError
             with self.assertRaises(ValueError):
-                # Using a dummy download_url that won't be reached or fails validation
                 ensure_cloudflared(dest_dir=tmpdir, expected_sha256=expected_sha, download_url="http://127.0.0.1:9/dummy")
 
     def test_cloudflared_checksum_accepts_valid_file(self):
         with tempfile.TemporaryDirectory() as tmpdir:
-            valid_bin = os.path.join(tmpdir, "cloudflared.exe")
+            bin_name = "cloudflared.exe" if os.name == "nt" else "cloudflared"
+            valid_bin = os.path.join(tmpdir, bin_name)
             payload = b"authentic cloudflared binary payload 2026"
             actual_sha = hashlib.sha256(payload).hexdigest()
             with open(valid_bin, "wb") as f:
@@ -78,6 +94,29 @@ class TestAppPlatformUnit(unittest.TestCase):
             # ensure_cloudflared should return existing valid file without downloading
             res = ensure_cloudflared(dest_dir=tmpdir, expected_sha256=actual_sha)
             self.assertEqual(res, valid_bin)
+
+    def test_ensure_cloudflared_refuses_when_no_hash_known(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            # When expected_sha256 is explicitly passed as empty string
+            with self.assertRaises(ValueError):
+                ensure_cloudflared(dest_dir=tmpdir, expected_sha256="")
+
+    def test_ensure_cloudflared_mocked_download_never_hits_network(self):
+        payload = b"mocked official cloudflared binary content"
+        actual_sha = hashlib.sha256(payload).hexdigest()
+
+        mock_resp = MagicMock()
+        mock_resp.read = MagicMock(side_effect=[payload, b""])
+        mock_resp.__enter__.return_value = mock_resp
+        mock_resp.__exit__.return_value = False
+
+        with patch("urllib.request.urlopen", return_value=mock_resp) as mock_urlopen:
+            with tempfile.TemporaryDirectory() as tmpdir:
+                res = ensure_cloudflared(dest_dir=tmpdir, expected_sha256=actual_sha, download_url="https://mocked.example.com/cf")
+                self.assertTrue(os.path.exists(res))
+                with open(res, "rb") as f:
+                    self.assertEqual(f.read(), payload)
+                mock_urlopen.assert_called_once()
 
     def test_data_dir_resolves_under_localappdata(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -103,12 +142,26 @@ class TestAppPlatformUnit(unittest.TestCase):
                 if old_amr_app is not None:
                     os.environ["AMR_APP_DIR"] = old_amr_app
 
-    def test_startup_status_unit(self):
-        # Initial check should return dict with 'enabled' and 'supported'
-        status = get_startup_status()
-        self.assertIsInstance(status, dict)
-        self.assertIn("enabled", status)
-        self.assertIn("supported", status)
+    def test_startup_target_path_with_single_quote_handled_safely(self):
+        if os.name == "nt":
+            # Test path containing a single quote (e.g. user directory with apostrophe)
+            quoted_path = r"C:\Program Files\John's Tools\AntigravityRemote.exe"
+            ok = set_startup_status(True, target_path=quoted_path)
+            self.assertTrue(ok)
+            status = get_startup_status()
+            self.assertTrue(status.get("enabled"))
+            self.assertIn("John's Tools", status.get("command", ""))
+            # Clean up
+            ok_off = set_startup_status(False)
+            self.assertTrue(ok_off)
+            status_after = get_startup_status()
+            self.assertFalse(status_after.get("enabled"))
+        else:
+            # On non-Windows, startup toggle should cleanly return False without crashing
+            ok = set_startup_status(True, target_path="/tmp/user's_app/bin")
+            self.assertFalse(ok)
+            status = get_startup_status()
+            self.assertFalse(status.get("supported"))
 
 
 class TestV140HttpStartup(unittest.TestCase):
@@ -148,7 +201,7 @@ class TestV140HttpStartup(unittest.TestCase):
         self.assertEqual(st, 200)
         data = json.loads(raw)
         self.assertTrue(data.get("success"))
-        self.assertIn("startup_enabled", data)
+        self.assertIn("supported", data)
 
     def test_startup_toggle_local_only_post(self):
         # 1. Non-local request rejected
@@ -156,12 +209,15 @@ class TestV140HttpStartup(unittest.TestCase):
         self.assertEqual(st, 403)
         self.assertIn("Forbidden", raw)
 
-        # 2. Local request succeeds
+        # 2. Local request succeeds and is platform-aware
         st, raw, _ = call("POST", "/api/host/startup", body={"enabled": False})
         self.assertEqual(st, 200)
         data = json.loads(raw)
-        self.assertTrue(data.get("success"))
-        self.assertFalse(data.get("startup_enabled"))
+        if os.name == "nt":
+            self.assertTrue(data.get("success"))
+            self.assertFalse(data.get("enabled"))
+        else:
+            self.assertFalse(data.get("supported"))
 
 
 if __name__ == "__main__":

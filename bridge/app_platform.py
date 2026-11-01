@@ -2,16 +2,38 @@ import os
 import sys
 import hashlib
 import urllib.request
-import subprocess
 
-OFFICIAL_CLOUDFLARED_URL_WIN = "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe"
-OFFICIAL_CLOUDFLARED_URL_LINUX = "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64"
-OFFICIAL_CLOUDFLARED_URL_DARWIN = "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-darwin-amd64"
+# Pinned Cloudflare Tunnel version
+CLOUDFLARED_VERSION = "2024.10.1"
 
-# Official Release SHA256 for cloudflared v2026.10.5
+# Official Release SHA-256 hashes per platform for pinned version
 KNOWN_CLOUDFLARED_SHA256 = {
-    "windows-amd64": "db4e4c413612a0916f3e1679d3caaf376f94911952d163028fb726fb2e0516a9",
+    "windows-amd64": "a78b5ae65d154f667f163fa7bac5c0e817cbb79d607f624cef17a6848e67afc0",
+    "linux-amd64": "8d71f917b4e8699be7826cca2866de7a1d27a5842df28e8c5e140880fc9d2570",
+    "darwin-amd64": "9cc61345a3b59a6addb1ba6bf2df481213c1376fc3bbd0edc540123ac5186976",
 }
+
+CLOUDFLARED_ASSETS = {
+    "windows-amd64": "cloudflared-windows-amd64.exe",
+    "linux-amd64": "cloudflared-linux-amd64",
+    "darwin-amd64": "cloudflared-darwin-amd64.tgz",
+}
+
+RUN_KEY_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
+RUN_VALUE_NAME = "AntigravityRemote"
+
+
+def get_platform_key() -> str:
+    """Returns canonical platform key (e.g. windows-amd64, linux-amd64, darwin-amd64)."""
+    p = sys.platform
+    if p == "win32":
+        return "windows-amd64"
+    elif p == "darwin":
+        return "darwin-amd64"
+    elif p.startswith("linux"):
+        return "linux-amd64"
+    return f"{p}-amd64"
+
 
 def get_app_dir() -> str:
     """
@@ -34,6 +56,7 @@ def get_app_dir() -> str:
     os.makedirs(p, exist_ok=True)
     return p
 
+
 def get_data_dir() -> str:
     """
     Returns data/ directory under %LOCALAPPDATA%\\AntigravityRemote\\data.
@@ -49,15 +72,16 @@ def get_data_dir() -> str:
     os.makedirs(data_dir, exist_ok=True)
     return data_dir
 
+
 def verify_cloudflared_checksum(file_path: str, expected_sha256: str) -> bool:
     """
     Verifies the SHA-256 checksum of the specified file against expected_sha256.
-    Returns True if valid, False if mismatched, missing, or corrupted.
+    Returns True if valid, False if mismatched, missing, corrupted, or expected_sha256 is empty.
     """
     if not file_path or not os.path.exists(file_path):
         return False
-    if not expected_sha256:
-        return True
+    if not expected_sha256 or not expected_sha256.strip():
+        return False
 
     h = hashlib.sha256()
     try:
@@ -69,42 +93,53 @@ def verify_cloudflared_checksum(file_path: str, expected_sha256: str) -> bool:
     except Exception:
         return False
 
+
 def ensure_cloudflared(dest_dir: str = None, expected_sha256: str = None, download_url: str = None) -> str:
     """
     Ensures cloudflared is present and verified.
-    Downloads from official GitHub release on first run. Rejects tampered files.
+    Downloads from official pinned GitHub release on first run. Rejects tampered files.
+    Refuses to download if no trusted SHA-256 hash is known for the platform.
     """
     if dest_dir is None:
         dest_dir = get_app_dir()
     os.makedirs(dest_dir, exist_ok=True)
 
+    platform_key = get_platform_key()
     bin_name = "cloudflared.exe" if os.name == "nt" else "cloudflared"
     target_path = os.path.join(dest_dir, bin_name)
 
-    if expected_sha256 is None and os.name == "nt":
-        expected_sha256 = KNOWN_CLOUDFLARED_SHA256.get("windows-amd64")
+    if expected_sha256 is None:
+        expected_sha256 = KNOWN_CLOUDFLARED_SHA256.get(platform_key)
+        if not expected_sha256:
+            raise ValueError(
+                f"No trusted cloudflared SHA-256 hash known for platform '{platform_key}'; refusing unverified download"
+            )
 
     # If file exists, verify integrity
     if os.path.exists(target_path):
-        if expected_sha256:
-            if verify_cloudflared_checksum(target_path, expected_sha256):
-                return target_path
-            else:
-                try:
-                    os.remove(target_path)
-                except Exception:
-                    pass
-                raise ValueError(f"SHA-256 verification failed for cloudflared: {target_path} is tampered or corrupted")
-        return target_path
-
-    # Download from official source
-    if not download_url:
-        if sys.platform == "win32":
-            download_url = OFFICIAL_CLOUDFLARED_URL_WIN
-        elif sys.platform == "darwin":
-            download_url = OFFICIAL_CLOUDFLARED_URL_DARWIN
+        if not expected_sha256:
+            raise ValueError(f"Cannot verify existing cloudflared: expected_sha256 is empty")
+        if verify_cloudflared_checksum(target_path, expected_sha256):
+            return target_path
         else:
-            download_url = OFFICIAL_CLOUDFLARED_URL_LINUX
+            try:
+                os.remove(target_path)
+            except Exception:
+                pass
+            raise ValueError(f"SHA-256 verification failed for cloudflared: {target_path} is tampered or corrupted")
+
+    # If expected_sha256 is empty, refuse to download
+    if not expected_sha256:
+        raise ValueError(
+            f"No trusted cloudflared SHA-256 hash provided for platform '{platform_key}'; refusing unverified download"
+        )
+
+    # Versioned download from official Cloudflare releases
+    if not download_url:
+        asset_name = CLOUDFLARED_ASSETS.get(platform_key)
+        if not asset_name:
+            raise ValueError(f"No official cloudflared asset known for platform '{platform_key}'")
+        download_url = f"https://github.com/cloudflare/cloudflared/releases/download/{CLOUDFLARED_VERSION}/{asset_name}"
 
     tmp_path = target_path + ".download"
     try:
@@ -113,12 +148,23 @@ def ensure_cloudflared(dest_dir: str = None, expected_sha256: str = None, downlo
             for chunk in iter(lambda: resp.read(65536), b""):
                 out.write(chunk)
 
-        if expected_sha256 and not verify_cloudflared_checksum(tmp_path, expected_sha256):
+        if not verify_cloudflared_checksum(tmp_path, expected_sha256):
             if os.path.exists(tmp_path):
-                os.remove(tmp_path)
+                try:
+                    os.remove(tmp_path)
+                except Exception:
+                    pass
             raise ValueError(f"Downloaded cloudflared failed SHA-256 checksum verification: expected {expected_sha256}")
 
-        os.replace(tmp_path, target_path)
+        if download_url.endswith(".tgz") or tmp_path.endswith(".tgz"):
+            import tarfile
+            with tarfile.open(tmp_path, "r:gz") as tar:
+                tar.extractall(path=dest_dir)
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
+        else:
+            os.replace(tmp_path, target_path)
+
         try:
             os.chmod(target_path, 0o755)
         except Exception:
@@ -132,55 +178,52 @@ def ensure_cloudflared(dest_dir: str = None, expected_sha256: str = None, downlo
                 pass
         raise e
 
-def get_startup_shortcut_path() -> str:
-    appdata = os.environ.get("APPDATA")
-    if not appdata or os.name != "nt":
-        return ""
-    startup_dir = os.path.join(appdata, "Microsoft", "Windows", "Start Menu", "Programs", "Startup")
-    return os.path.join(startup_dir, "AntigravityRemote.lnk")
 
 def get_startup_status() -> dict:
-    """Checks whether 'Start with Windows' shortcut exists."""
+    """Checks whether 'Start with Windows' is configured in registry."""
     if os.name != "nt":
         return {"enabled": False, "supported": False}
-    p = get_startup_shortcut_path()
-    return {"enabled": bool(p and os.path.exists(p)), "supported": True}
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY_PATH, 0, winreg.KEY_READ) as k:
+            val, _ = winreg.QueryValueEx(k, RUN_VALUE_NAME)
+            return {"enabled": bool(val), "supported": True, "command": str(val)}
+    except FileNotFoundError:
+        return {"enabled": False, "supported": True}
+    except Exception:
+        return {"enabled": False, "supported": False}
+
 
 def set_startup_status(enabled: bool, target_path: str = None) -> bool:
-    """Creates or removes 'Start with Windows' shortcut."""
+    """Creates or removes 'Start with Windows' registry entry in HKCU\\...\\Run without PowerShell string interpolation."""
     if os.name != "nt":
         return False
-    p = get_startup_shortcut_path()
-    if not p:
-        return False
-
-    if not enabled:
-        if os.path.exists(p):
-            try:
-                os.remove(p)
-            except Exception:
-                return False
-        return True
-
-    # Enabled: Create shortcut
-    if not target_path:
-        target_path = sys.executable
-
-    startup_dir = os.path.dirname(p)
-    os.makedirs(startup_dir, exist_ok=True)
-
-    ps_script = (
-        f"$ws = New-Object -ComObject WScript.Shell; "
-        f"$s = $ws.CreateShortcut('{p}'); "
-        f"$s.TargetPath = '{target_path}'; "
-        f"$s.WorkingDirectory = '{os.path.dirname(target_path)}'; "
-        f"$s.Save()"
-    )
     try:
-        res = subprocess.run(["powershell", "-NoProfile", "-Command", ps_script], capture_output=True, timeout=10)
-        return res.returncode == 0 and os.path.exists(p)
+        import winreg
+        if not enabled:
+            try:
+                with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY_PATH, 0, winreg.KEY_SET_VALUE) as k:
+                    winreg.DeleteValue(k, RUN_VALUE_NAME)
+            except FileNotFoundError:
+                pass
+            return True
+
+        if not target_path:
+            if getattr(sys, "frozen", False):
+                target_path = sys.executable
+            else:
+                target_path = f'"{sys.executable}" "{os.path.abspath("start_bridge.py")}"'
+
+        val_str = target_path.strip()
+        if not (val_str.startswith('"') and val_str.endswith('"')):
+            val_str = f'"{val_str}"'
+
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY_PATH, 0, winreg.KEY_SET_VALUE) as k:
+            winreg.SetValueEx(k, RUN_VALUE_NAME, 0, winreg.REG_SZ, val_str)
+        return True
     except Exception:
         return False
+
 
 def is_antigravity_ide_running() -> bool:
     """Detects whether Antigravity LanguageServer or database is active on PC."""

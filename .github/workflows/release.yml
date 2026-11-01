@@ -23,7 +23,7 @@ jobs:
           java-version: "17"
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -34,16 +34,20 @@ jobs:
         shell: bash
         env:
           AMR_KEYSTORE_BASE64: ${{ secrets.AMR_KEYSTORE_BASE64 }}
-          AMR_KEYSTORE_PASSWORD: ${{ secrets.AMR_KEYSTORE_PASSWORD || 'antigravity_release_fallback' }}
+          AMR_KEYSTORE_PASSWORD: ${{ secrets.AMR_KEYSTORE_PASSWORD }}
         run: |
-          if [ -n "$AMR_KEYSTORE_BASE64" ]; then
-            echo "Decoding provided release keystore from GitHub Secrets..."
-            mkdir -p "$HOME/.antigravity_mobile"
-            echo "$AMR_KEYSTORE_BASE64" | base64 -d > "$HOME/.antigravity_mobile/release.keystore"
-            export AMR_KEYSTORE_PATH="$HOME/.antigravity_mobile/release.keystore"
-          else
-            echo "No AMR_KEYSTORE_BASE64 secret found; build_apk.py will generate a release key."
+          if [ -z "$AMR_KEYSTORE_BASE64" ]; then
+            echo "::error::Missing required secret AMR_KEYSTORE_BASE64. Production releases must be signed with a valid keystore."
+            exit 1
           fi
+          if [ -z "$AMR_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Missing required secret AMR_KEYSTORE_PASSWORD. Please configure keystore password in repository secrets."
+            exit 1
+          fi
+          echo "Decoding provided release keystore from GitHub Secrets..."
+          mkdir -p "$HOME/.antigravity_mobile"
+          echo "$AMR_KEYSTORE_BASE64" | base64 -d > "$HOME/.antigravity_mobile/release.keystore"
+          export AMR_KEYSTORE_PATH="$HOME/.antigravity_mobile/release.keystore"
           python android/build_apk.py
 
       - name: Upload APK Artifact
@@ -84,6 +88,7 @@ jobs:
         run: |
           pyinstaller --onefile --clean `
             --name AntigravityRemote `
+            --icon "web/app_icon.ico" `
             --add-data "web;web" `
             --add-data "android/Antigravity_Remote.apk;android" `
             start_bridge.py
@@ -123,7 +128,7 @@ jobs:
           cat SHA256SUMS.txt
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           make_latest: true
           files: |
