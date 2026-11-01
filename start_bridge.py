@@ -182,7 +182,11 @@ def main():
         print("[!] CẢNH BÁO: --lan đang bật, bridge lắng nghe trên 0.0.0.0. Mọi máy trong cùng mạng Wi-Fi")
         print("    đều truy cập được trang ghép nối (HTTP không mã hoá). Chỉ dùng trên mạng tin cậy.")
 
-    if not NO_TUNNEL:
+    custom_tunnel = os.environ.get("AMR_TUNNEL_URL", "").strip()
+    if custom_tunnel:
+        set_tunnel_url(custom_tunnel)
+        print(f"[*] Sử dụng custom tunnel URL: {custom_tunnel}")
+    elif not NO_TUNNEL:
         t = threading.Thread(target=run_tunnel, daemon=True)
         t.start()
 

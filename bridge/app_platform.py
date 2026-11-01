@@ -74,6 +74,21 @@ def get_data_dir() -> str:
     app_dir = get_app_dir()
     data_dir = os.path.join(app_dir, "data")
     os.makedirs(data_dir, exist_ok=True)
+
+    # Migrate legacy data from repo or cwd data/ directory if present
+    repo_data_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+    if os.path.exists(repo_data_dir) and os.path.abspath(repo_data_dir) != os.path.abspath(data_dir):
+        for fname in ["remote_paired_devices.json", "watchdog_settings.json"]:
+            src = os.path.join(repo_data_dir, fname)
+            dst = os.path.join(data_dir, fname)
+            if os.path.exists(src):
+                try:
+                    if not os.path.exists(dst) or os.path.getsize(dst) <= 2:
+                        import shutil
+                        shutil.copy2(src, dst)
+                except Exception:
+                    pass
+
     return data_dir
 
 

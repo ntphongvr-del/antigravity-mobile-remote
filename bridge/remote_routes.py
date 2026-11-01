@@ -105,7 +105,8 @@ def deny_non_local(handler) -> bool:
 def handle_remote_get(handler, path):
     """Xử lý các request GET cho Remote Host"""
     parsed = urlparse(path)
-    base_path = parsed.path
+    raw_path = parsed.path
+    base_path = raw_path.rstrip("/") if raw_path != "/" else "/"
     qs = parse_qs(parsed.query)
 
     if base_path in ["/api/remote/tunnel/info", "/api/remote/tunnel"]:
@@ -310,6 +311,7 @@ def handle_remote_get(handler, path):
     return False
 
 def handle_remote_post(handler, path, body):
+    path = path.rstrip("/") if path != "/" else "/"
     """Xử lý các request POST cho Remote Host"""
     if path == "/api/remote/pairing/request-code":
         if rate_limited(handler, "pairing"):
