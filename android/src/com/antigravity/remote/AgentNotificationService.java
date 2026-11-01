@@ -184,11 +184,6 @@ public class AgentNotificationService extends Service {
             if (!master || !notifs) {
                 return;
             }
-            boolean master = prefs.getBoolean("watchdog_master_enabled", true);
-            boolean notifs = prefs.getBoolean("watchdog_notifications_enabled", true);
-            if (!master || !notifs) {
-                return;
-            }
             String alertType = ev.optString("alert_type", "");
             if (alertType.isEmpty()) {
                 alertType = ev.optString("command", "");

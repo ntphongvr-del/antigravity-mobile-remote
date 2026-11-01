@@ -151,7 +151,6 @@ class TestRoboDogWatchdogUnit(unittest.TestCase):
         self.assertTrue(data.get("bark_enabled"))
         self.assertTrue(data.get("popup_enabled"))
 
-        # Re-instantiate watchdog in the same dir; settings must be preserved
         wd2 = RoboDogWatchdog(data_dir=self.tmpdir)
         self.assertTrue(wd2.settings["bark_enabled"])
         self.assertTrue(wd2.settings["popup_enabled"])
@@ -164,7 +163,6 @@ class TestDarwinArchiveChecksumVerification(unittest.TestCase):
             bin_content = b"darwin cloudflared authentic binary payload"
             bin_sha = hashlib.sha256(bin_content).hexdigest()
 
-            # Create sample tgz
             tgz_path = os.path.join(tmpdir, "archive.tgz")
             bin_path = os.path.join(tmpdir, "cloudflared")
             with open(bin_path, "wb") as f:
@@ -207,7 +205,6 @@ class TestWebMobilePart2Requirements(unittest.TestCase):
             self.wd_py = f.read()
 
     def test_no_broken_question_mark_encoding_patterns(self):
-        # Fails if watchdog.py or mobile_app.html contains the pattern of a letter followed by '?' followed by a letter
         pat = re.compile(r'[a-zA-Z\u00C0-\u1EF9]\?[a-zA-Z\u00C0-\u1EF9]')
         m_wd = pat.findall(self.wd_py)
         self.assertEqual(len(m_wd), 0, f"watchdog.py contains corrupted encoding: {m_wd}")
@@ -245,6 +242,17 @@ class TestWebMobilePart2Requirements(unittest.TestCase):
         self.assertNotIn("run_command", self.wd_py)
         self.assertNotIn("send_message", self.wd_py)
 
+    def test_build_apk_no_sign_compiles_java_cleanly(self):
+        sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
+        java = os.environ.get("JAVA_HOME")
+        if not sdk or not java or not os.path.exists(sdk) or not os.path.exists(java):
+            self.skipTest("ANDROID_HOME or JAVA_HOME not set in environment")
+
+        script = os.path.join(ROOT, "android", "build_apk.py")
+        res = subprocess.run([sys.executable, script, "--no-sign"], capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, f"build_apk.py --no-sign failed:\n{res.stderr}\n{res.stdout}")
+        self.assertIn("Java sources and APK resources compiled", res.stdout)
+
 
 class TestV140Part2HttpSnooze(unittest.TestCase):
     """Integration HTTP test: POST {minutes:30} gives snooze_until about now+1800s."""
@@ -267,7 +275,6 @@ class TestV140Part2HttpSnooze(unittest.TestCase):
         else:
             raise RuntimeError("bridge failed to start for snooze test")
 
-        # Pairing flow matching bridge implementation
         tunnel = {"CF-Connecting-IP": "198.51.100.55"}
         st, raw, _ = call("POST", "/api/remote/pairing/request-code", {"email": "snooze@example.com", "device_name": "t"}, tunnel)
         st, raw, _ = call("GET", "/api/remote/pc/pending-requests")
@@ -301,7 +308,6 @@ class TestV140Part2HttpSnooze(unittest.TestCase):
         snooze_until = data.get("snooze_until")
         self.assertIsNotNone(snooze_until)
 
-        # snooze_until should be within [now_before + 1800, now_after + 1800]
         expected_min = now_before + 1800.0 - 5.0
         expected_max = now_after + 1800.0 + 5.0
         self.assertGreaterEqual(snooze_until, expected_min)

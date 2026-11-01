@@ -37,10 +37,11 @@ def build():
     PLATFORM = os.path.join(platforms_root, platform_versions[-1])
     ANDROID_JAR = os.path.join(PLATFORM, "android.jar")
 
+    no_sign = "--no-sign" in sys.argv or os.environ.get("AMR_NO_SIGN") == "1"
     ks_pass = os.environ.get("AMR_KEYSTORE_PASSWORD")
-    if not ks_pass:
+    if not no_sign and not ks_pass:
         print("[ERROR] AMR_KEYSTORE_PASSWORD environment variable is not set.", file=sys.stderr)
-        print("Please set AMR_KEYSTORE_PASSWORD before building the APK.", file=sys.stderr)
+        print("Please set AMR_KEYSTORE_PASSWORD before building the APK (or pass --no-sign to compile only).", file=sys.stderr)
         sys.exit(1)
 
     shutil.rmtree(BUILD_DIR, ignore_errors=True)
@@ -110,6 +111,10 @@ def build():
     subprocess.check_call([zipalign, "-p", "-f", "-v", "4", apk_with_dex, aligned_apk], env=env, stdout=subprocess.DEVNULL)
 
     # 7. Sign APK
+    if no_sign:
+        print("[SUCCESS] Java sources and APK resources compiled and packaged successfully (signing skipped).")
+        return
+
     print("7. Signing APK...")
     keystore = os.environ.get("AMR_KEYSTORE_PATH", os.path.expanduser(r"~/.antigravity_mobile/release.keystore"))
 
