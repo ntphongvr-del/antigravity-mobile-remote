@@ -791,28 +791,7 @@
       justify-content: center;
       gap: 5px;
     }
-    .toast-banner {
-      position: fixed;
-      top: 56px;
-      left: 10px;
-      right: 10px;
-      z-index: 300;
-      background: rgba(10, 18, 22, 0.96);
-      border: 1px solid var(--accent-lime);
-      box-shadow: 0 8px 24px rgba(0,0,0,0.7);
-      border-radius: 10px;
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      backdrop-filter: blur(8px);
-      animation: slide-down 0.25s ease-out;
-    }
-    @keyframes slide-down {
-      from { transform: translateY(-20px); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
+
     input:checked + #toggleSlider {
       background-color: var(--accent-lime);
     }
@@ -862,17 +841,7 @@
     </div>
   </div>
 
-  <!-- TOAST BANNER (IN-PAGE NOTIFICATIONS) -->
-  <div id="toastBanner" class="toast-banner" style="display: none;">
-    <div style="flex: 1; overflow: hidden;">
-      <div id="toastTitle" style="font-weight: 700; font-size: 12.5px; color: var(--accent-lime);"></div>
-      <div id="toastSummary" style="font-size: 11.5px; color: #cbd5e1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></div>
-    </div>
-    <div style="display: flex; gap: 6px; align-items: center;">
-      <button id="toastActionBtn" onclick="handleToastAction()" style="background: var(--accent-lime); color: #000; border: none; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 5px; cursor: pointer;">Xem</button>
-      <button onclick="dismissToast()" style="background: none; border: none; color: #888; font-size: 14px; cursor: pointer;">✕</button>
-    </div>
-  </div>
+
 
   <!-- MODAL CONFIRM DESTRUCTIVE COMMAND -->
   <div id="destructiveModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(6px); z-index: 500; align-items: center; justify-content: center; padding: 20px;">
@@ -1611,67 +1580,21 @@
       }
     }
 
-    let currentToastEvent = null;
-
     function onAgentEventReceived(ev) {
-      currentToastEvent = ev;
-      showToast(ev.title || "Thông báo từ Agent", ev.summary || ev.command || "", ev);
       if (ev.type === 'approval_needed') {
         loadPendingApprovals();
+      } else if (ev.type === 'turn_completed') {
+        if (currentConversationId && (!ev.conversation_id || ev.conversation_id === currentConversationId)) {
+          loadCurrentConversation();
+        }
       }
       loadConversationsTree();
     }
 
-    let toastTimer = null;
-    function showToast(title, summary, ev = null) {
-      currentToastEvent = ev;
-      const b = document.getElementById('toastBanner');
-      if (!b) return;
-      document.getElementById('toastTitle').innerText = title;
-      document.getElementById('toastSummary').innerText = summary;
-
-      const actBtn = document.getElementById('toastActionBtn');
-      if (actBtn) {
-        if (ev && ev.type === 'approval_needed') {
-          actBtn.innerText = "Duyệt";
-        } else {
-          actBtn.innerText = "Xem Chat";
-        }
-      }
-
-      b.style.display = 'flex';
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        b.style.display = 'none';
-      }, 7000);
-    }
-
-    function dismissToast() {
-      const b = document.getElementById('toastBanner');
-      if (b) b.style.display = 'none';
-    }
-
-    function handleToastAction() {
-      dismissToast();
-      if (currentToastEvent && currentToastEvent.type === 'approval_needed') {
-        switchTab('pending');
-      } else {
-        switchTab('chat');
-        if (currentToastEvent && currentToastEvent.conversation_id && currentToastEvent.conversation_id !== currentConversationId) {
-          selectConversation(currentToastEvent.conversation_id);
-        } else {
-          loadCurrentConversation();
-        }
-        setTimeout(() => {
-          const stream = document.getElementById('chatStream');
-          if (stream) stream.scrollTop = stream.scrollHeight;
-        }, 150);
-      }
-    }
-
-    function viewPendingFromToast() {
-      handleToastAction();
-    }
+    function showToast(title, summary) {}
+    function dismissToast() {}
+    function handleToastAction() {}
+    function viewPendingFromToast() {}
 
     function disconnect() {
       if (confirm("Bạn có muốn đổi kết nối sang máy tính PC khác không?")) {
