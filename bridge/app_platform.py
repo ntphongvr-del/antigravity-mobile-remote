@@ -220,7 +220,7 @@ def set_startup_status(enabled: bool, target_path: str = None) -> bool:
         import winreg
         if not enabled:
             try:
-                with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY_PATH, 0, winreg.KEY_SET_VALUE) as k:
+                with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, RUN_KEY_PATH, 0, winreg.KEY_SET_VALUE) as k:
                     winreg.DeleteValue(k, RUN_VALUE_NAME)
             except FileNotFoundError:
                 pass
@@ -239,7 +239,7 @@ def set_startup_status(enabled: bool, target_path: str = None) -> bool:
         if not (val_str.startswith('"') and val_str.endswith('"')):
             val_str = f'"{val_str}"'
 
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY_PATH, 0, winreg.KEY_SET_VALUE) as k:
+        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, RUN_KEY_PATH, 0, winreg.KEY_SET_VALUE) as k:
             winreg.SetValueEx(k, RUN_VALUE_NAME, 0, winreg.REG_SZ, val_str)
         return True
     except Exception:
