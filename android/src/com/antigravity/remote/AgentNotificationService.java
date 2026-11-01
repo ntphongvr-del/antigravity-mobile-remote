@@ -23,9 +23,9 @@ import java.net.URL;
 import java.util.regex.Pattern;
 
 public class AgentNotificationService extends Service {
-    public static final String CHANNEL_ID = "Agent";
+    public static final String CHANNEL_ID = "Agent_v2";
     public static final String CHANNEL_NAME = "Agent Notifications";
-    public static final String WATCHDOG_CHANNEL_ID = "Watchdog";
+    public static final String WATCHDOG_CHANNEL_ID = "Watchdog_v2";
     public static final String ACTION_APPROVE = "com.antigravity.remote.ACTION_APPROVE";
     public static final String ACTION_REJECT = "com.antigravity.remote.ACTION_REJECT";
     public static final String EXTRA_PENDING_ID = "pending_id";
@@ -129,7 +129,7 @@ public class AgentNotificationService extends Service {
             }
 
             try {
-                String fullUrl = serverUrl.replaceAll("/+$", "") + "/api/remote/events?since=" + lastEventId + "&timeout=25";
+                String fullUrl = serverUrl.replaceAll("/+$", "") + "/api/remote/events/?since=" + lastEventId + "&timeout=25";
                 URL u = new URL(fullUrl);
                 HttpURLConnection conn = (HttpURLConnection) u.openConnection();
                 conn.setRequestMethod("GET");
@@ -170,12 +170,18 @@ public class AgentNotificationService extends Service {
     }
 
     private void postAgentNotification(JSONObject ev) {
+        SharedPreferences prefs = getSharedPreferences("antigravity_prefs", Context.MODE_PRIVATE);
+        boolean inForeground = prefs.getBoolean("is_in_foreground", false) || MainActivity.isAppInForeground;
+        if (inForeground) {
+            // Suppress all notifications while app is in foreground
+            return;
+        }
+
         String type = ev.optString("type", "done");
         if ("watchdog_alert".equals(type)) {
-            SharedPreferences prefs = getSharedPreferences("antigravity_prefs", Context.MODE_PRIVATE);
-            boolean inForeground = prefs.getBoolean("is_in_foreground", false) || MainActivity.isAppInForeground;
-            if (inForeground) {
-                // Suppressed while app is in foreground
+            boolean master = prefs.getBoolean("watchdog_master_enabled", true);
+            boolean notifs = prefs.getBoolean("watchdog_notifications_enabled", true);
+            if (!master || !notifs) {
                 return;
             }
             boolean master = prefs.getBoolean("watchdog_master_enabled", true);
@@ -207,8 +213,8 @@ public class AgentNotificationService extends Service {
                 b = new Notification.Builder(this);
             }
 
-            String dogTitle = ev.optString("title", "C?nh b?o Ch? Robot");
-            String dogSummary = ev.optString("summary", "Robo-dog ph?t hi?n agent c?n ch? ?");
+            String dogTitle = ev.optString("title", "Cảnh báo Chó Robot");
+            String dogSummary = ev.optString("summary", "Robo-dog phát hiện agent cần chú ý");
             b.setContentTitle(dogTitle)
              .setContentText(dogSummary)
              .setSmallIcon(R.mipmap.ic_launcher)
@@ -217,6 +223,9 @@ public class AgentNotificationService extends Service {
              .setAutoCancel(true);
 
             nm.notify(notifId, b.build());
+            if (prefs.getBoolean("watchdog_vibration_enabled", true)) {
+                vibrateOnce();
+            }
             return;
         }
         String title = ev.optString("title", "Antigravity Agent");
@@ -248,8 +257,9 @@ public class AgentNotificationService extends Service {
          .setContentIntent(pOpen)
          .setAutoCancel(true);
 
+        b.setPriority(Notification.PRIORITY_LOW);
         if ("approval_needed".equals(type)) {
-            b.setPriority(Notification.PRIORITY_MAX);
+            vibrateOnce();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 b.setCategory(Notification.CATEGORY_STATUS);
             }
@@ -307,13 +317,15 @@ public class AgentNotificationService extends Service {
 
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_HIGH);
-            ch.setDescription("Thông báo khi Agent hoàn tất, cần duyệt hoặc gặp lỗi");
-            ch.enableLights(true);
-            ch.setLightColor(Color.GREEN);
-            ch.enableVibration(true);
-            NotificationChannel dogCh = new NotificationChannel(WATCHDOG_CHANNEL_ID, "C?nh b?o Ch? Robot (Watchdog)", NotificationManager.IMPORTANCE_LOW);
-            dogCh.setDescription("Th?ng b?o ?? ?u ti?n th?p t? ch? robot gi?m s?t Agent");
+            NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "Thông báo Agent", NotificationManager.IMPORTANCE_LOW);
+            ch.setDescription("Thông báo độ ưu tiên thấp khi Agent hoàn tất, cần duyệt hoặc gặp lỗi");
+            ch.setSound(null, null);
+            ch.enableLights(false);
+            ch.enableVibration(false);
+
+            NotificationChannel dogCh = new NotificationChannel(WATCHDOG_CHANNEL_ID, "Chó robot canh agent (Watchdog)", NotificationManager.IMPORTANCE_LOW);
+            dogCh.setDescription("Thông báo độ ưu tiên thấp từ chó robot giám sát Agent");
+            dogCh.setSound(null, null);
             dogCh.enableLights(false);
             dogCh.enableVibration(false);
 
@@ -323,6 +335,19 @@ public class AgentNotificationService extends Service {
                 nm.createNotificationChannel(dogCh);
             }
         }
+    }
+
+    private void vibrateOnce() {
+        try {
+            android.os.Vibrator v = (android.os.Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            if (v != null) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    v.vibrate(android.os.VibrationEffect.createOneShot(200, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+                } else {
+                    v.vibrate(200);
+                }
+            }
+        } catch (Exception e) {}
     }
 
     @Override

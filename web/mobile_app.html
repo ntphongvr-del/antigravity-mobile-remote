@@ -1123,7 +1123,7 @@
       <!-- ROBO-DOG WATCHDOG MASTER SWITCH -->
       <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-subtle); padding-top: 8px;">
         <span style="font-size: 11.5px; font-weight: 600; color: #ffffff; display: flex; align-items: center; gap: 5px;">
-          ?? Ch? robot canh agent:
+          🐶 Chó robot canh agent:
         </span>
         <label class="switch-toggle">
           <input type="checkbox" id="toggleDogMaster" onchange="onDogSettingChanged()" checked>
@@ -1134,14 +1134,14 @@
       <!-- ROBO-DOG SUB-SETTINGS (INDENTED & COMPACT) -->
       <div id="dogSubSettings" class="dog-settings-group">
         <div class="dog-sub-item">
-          <span>Hi?n popup</span>
+          <span>Hiện popup</span>
           <label class="switch-toggle sm">
-            <input type="checkbox" id="toggleDogPopup" onchange="onDogSettingChanged()" checked>
+            <input type="checkbox" id="toggleDogPopup" onchange="onDogSettingChanged()">
             <span class="slider"></span>
           </label>
         </div>
         <div class="dog-sub-item">
-          <span>Ti?ng s?a</span>
+          <span>Tiếng sủa</span>
           <label class="switch-toggle sm">
             <input type="checkbox" id="toggleDogBark" onchange="onDogSettingChanged()">
             <span class="slider"></span>
@@ -1155,43 +1155,43 @@
           </label>
         </div>
         <div class="dog-sub-item">
-          <span>Th?ng b?o h? th?ng</span>
+          <span>Thông báo hệ thống</span>
           <label class="switch-toggle sm">
             <input type="checkbox" id="toggleDogNotifs" onchange="onDogSettingChanged()" checked>
             <span class="slider"></span>
           </label>
         </div>
 
-        <!-- EXPANDABLE LO?I C?NH B?O -->
+        <!-- EXPANDABLE LOẠI CẢNH BÁO -->
         <div style="border-top: 1px dashed rgba(255,255,255,0.08); padding-top: 4px;">
           <div class="dog-expandable-btn" onclick="toggleDogAlertTypesExpand()">
-            <span>? Lo?i c?nh b?o</span>
-            <span id="dogTypesArrow" style="font-size: 10px;">?</span>
+            <span>▸ Loại cảnh báo</span>
+            <span id="dogTypesArrow" style="font-size: 10px;">▼</span>
           </div>
           <div id="dogTypesPanel" class="dog-types-panel" style="display: none;">
             <div class="dog-sub-item" style="padding-left: 0;">
-              <span>B? h?y</span>
+              <span>Bị hủy</span>
               <label class="switch-toggle sm">
                 <input type="checkbox" id="dogTypeCancelled" onchange="onDogSettingChanged()" checked>
                 <span class="slider"></span>
               </label>
             </div>
             <div class="dog-sub-item" style="padding-left: 0;">
-              <span>??ng im (>5p)</span>
+              <span>Đứng im (>5p)</span>
               <label class="switch-toggle sm">
                 <input type="checkbox" id="dogTypeStalled" onchange="onDogSettingChanged()" checked>
                 <span class="slider"></span>
               </label>
             </div>
             <div class="dog-sub-item" style="padding-left: 0;">
-              <span>L?p l?nh</span>
+              <span>Lặp</span>
               <label class="switch-toggle sm">
                 <input type="checkbox" id="dogTypeLoop" onchange="onDogSettingChanged()" checked>
                 <span class="slider"></span>
               </label>
             </div>
             <div class="dog-sub-item" style="padding-left: 0;">
-              <span>Ch? duy?t (>2p)</span>
+              <span>Chờ duyệt (>2p)</span>
               <label class="switch-toggle sm">
                 <input type="checkbox" id="dogTypeWaiting" onchange="onDogSettingChanged()" checked>
                 <span class="slider"></span>
@@ -1202,15 +1202,15 @@
 
         <!-- VOICE INPUT LANGUAGE SELECTOR -->
         <div class="dog-sub-item" style="padding-top: 4px; border-top: 1px dashed rgba(255,255,255,0.08);">
-          <span>Gi?ng n?i:</span>
+          <span>Giọng nói:</span>
           <select id="selectVoiceLang" onchange="onVoiceLangChanged()" class="voice-lang-select">
-            <option value="vi-VN" selected>Ti?ng Vi?t (vi-VN)</option>
+            <option value="vi-VN" selected>Tiếng Việt (vi-VN)</option>
             <option value="en-US">English (en-US)</option>
           </select>
         </div>
       </div>
 
-      <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-subtle); padding-top: 8px;">
+<div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-subtle); padding-top: 8px;">
         <span id="footerUser" style="overflow: hidden; text-overflow: ellipsis; max-width: 190px; color: #4ade80; display: inline-flex; align-items: center; gap: 6px; font-weight: 500; font-size: 12px;">
           <span style="display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 6px rgba(74, 222, 128, 0.6);"></span>
           Đã kết nối với PC
@@ -1272,7 +1272,7 @@
 
           <!-- INPUT BAR -->
           <div class="input-bar">
-            <button class="btn-mic" id="btnMic" type="button" onclick="toggleVoiceInput()" title="Nh?p b?ng gi?ng n?i (Ch? ?i?n v?n b?n, kh?ng t? g?i)">
+            <button class="btn-mic" id="btnMic" type="button" onclick="toggleVoiceInput()" title="Nhập bằng giọng nói (Chỉ điền văn bản, không tự gửi)">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
                 <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
@@ -1531,7 +1531,7 @@
       // Web Speech API fallback
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
-        alert("Tr?nh duy?t kh?ng h? tr? nh?n di?n gi?ng n?i (Web Speech API). H?y d?ng ?ng d?ng Android ho?c tr?nh duy?t Chrome/Safari.");
+        alert("Trình duyệt không hỗ trợ nhận diện giọng nói (Web Speech API). Hãy dùng ứng dụng Android hoặc trình duyệt Chrome/Safari.");
         return;
       }
 
@@ -1559,9 +1559,9 @@
         webSpeechRecognizer.onerror = function(event) {
           setMicListening(false);
           if (event.error === 'not-allowed') {
-            alert("Vui l?ng c?p quy?n Microphone tr?n tr?nh duy?t ?? s? d?ng gi?ng n?i.");
+            alert("Vui lòng cấp quyền Microphone trên trình duyệt để sử dụng giọng nói.");
           } else if (event.error === 'network') {
-            alert("L?i k?t n?i m?ng khi nh?n di?n gi?ng n?i.");
+            alert("Lỗi kết nối mạng khi nhận diện giọng nói.");
           } else if (event.error !== 'no-speech') {
             console.warn("Speech error:", event.error);
           }
@@ -1574,7 +1574,7 @@
         webSpeechRecognizer.start();
       } catch (err) {
         setMicListening(false);
-        alert("Kh?ng th? kh?i ??ng thu ?m: " + err.message);
+        alert("Không thể khởi động thu âm: " + err.message);
       }
     }
 
@@ -1608,11 +1608,11 @@
     window.onSpeechError = function(errorMsg) {
       setMicListening(false);
       if (errorMsg === 'permission_needed' || errorMsg === 'permission_denied') {
-        alert("?ng d?ng c?n quy?n Microphone ?? s? d?ng t?nh n?ng gi?ng n?i.");
+        alert("Ứng dụng cần quyền Microphone để sử dụng tính năng giọng nói.");
       } else if (errorMsg === 'network_error') {
-        alert("L?i k?t n?i m?ng gi?ng n?i. Vui l?ng th? l?i.");
+        alert("Lỗi kết nối mạng giọng nói. Vui lòng thử lại.");
       } else if (errorMsg === 'not_supported') {
-        alert("Thi?t b? ch?a h? tr? d?ch v? gi?ng n?i Google Speech.");
+        alert("Thiết bị chưa hỗ trợ dịch vụ giọng nói Google Speech.");
       } else if (errorMsg && errorMsg !== 'no_match') {
         console.warn("Voice input error:", errorMsg);
       }
@@ -1621,7 +1621,7 @@
     // --- Robo-Dog Watchdog Settings & Sound ---
     const DEFAULT_DOG_SETTINGS = {
       enabled: true,
-      popup_enabled: true,
+      popup_enabled: false,
       bark_enabled: false,
       vibration_enabled: true,
       notifications_enabled: true,
@@ -1707,7 +1707,7 @@
     function onDogSettingChanged() {
       const cfg = {
         enabled: document.getElementById('toggleDogMaster') ? document.getElementById('toggleDogMaster').checked : true,
-        popup_enabled: document.getElementById('toggleDogPopup') ? document.getElementById('toggleDogPopup').checked : true,
+        popup_enabled: document.getElementById('toggleDogPopup') ? document.getElementById('toggleDogPopup').checked : false,
         bark_enabled: document.getElementById('toggleDogBark') ? document.getElementById('toggleDogBark').checked : false,
         vibration_enabled: document.getElementById('toggleDogVibrate') ? document.getElementById('toggleDogVibrate').checked : true,
         notifications_enabled: document.getElementById('toggleDogNotifs') ? document.getElementById('toggleDogNotifs').checked : true,
@@ -1728,7 +1728,7 @@
       if (panel) {
         const isHidden = panel.style.display === 'none';
         panel.style.display = isHidden ? 'flex' : 'none';
-        if (arrow) arrow.textContent = isHidden ? '?' : '?';
+        if (arrow) arrow.textContent = isHidden ? '▲' : '▼';
       }
     }
 
@@ -1739,7 +1739,6 @@
         const ctx = new AudioCtx();
         const now = ctx.currentTime;
 
-        // Realistic double-bark audio synthesis using frequency sweep
         const osc1 = ctx.createOscillator();
         const gain1 = ctx.createGain();
         osc1.type = 'triangle';
@@ -1787,15 +1786,15 @@
       const badgeEl = document.getElementById('roboDogTypeTag');
       if (!popup) return;
 
-      if (reasonEl) reasonEl.textContent = reason || "Agent c?n s? ch? ? c?a b?n!";
+      if (reasonEl) reasonEl.textContent = reason || "Agent cần sự chú ý của bạn...";
       if (badgeEl) {
         const typeLabels = {
-          cancelled: 'B? H?Y',
-          stalled: '??NG IM',
-          loop: 'L?P L?NH',
-          waiting: 'CH? DUY?T'
+          cancelled: 'BỊ HỦY',
+          stalled: 'ĐỨNG IM',
+          loop: 'LẶP',
+          waiting: 'CHỜ DUYỆT'
         };
-        badgeEl.textContent = typeLabels[alertType] || 'C?NH B?O';
+        badgeEl.textContent = typeLabels[alertType] || 'CẢNH BÁO';
       }
       popup.style.display = 'block';
     }
@@ -1816,14 +1815,20 @@
     }
 
     async function handleRoboDogStop() {
-      if (!confirm("B?n c? ch?c ch?n mu?n D?NG agent n?y kh?ng?")) return;
+      if (!confirm("Bạn có chắc chắn muốn DỪNG agent này không?")) return;
       try {
-        await fetch(`${API_BASE}/api/remote/agent/stop`, {
+        const res = await fetch(`${API_BASE}/api/remote/agent/stop`, {
           method: 'POST',
           headers: authHeaders({ 'Content-Type': 'application/json' }),
-          body: JSON.stringify({ conversation_id: currentConversationId })
+          body: JSON.stringify({ conversation_id: currentConvoId })
         });
-      } catch (e) {}
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          alert("Lỗi khi dừng agent: " + (data.error || "Không thể dừng"));
+        }
+      } catch (e) {
+        alert("Lỗi kết nối khi dừng agent: " + e.message);
+      }
       dismissRoboDogPopup();
     }
 
@@ -2041,7 +2046,7 @@
         lastRenderedHash = "";
       }
       try {
-        const res = await fetch(`${API_BASE}/api/remote/conversation/history?id=${encodeURIComponent(cid)}`, { headers: authHeaders() });
+        const res = await fetch(`${API_BASE}/api/remote/conversation/history/?id=${encodeURIComponent(cid)}`, { headers: authHeaders() });
         if (handleUnauthorized(res)) return;
         const data = await res.json();
         if (data.success && data.messages && data.messages.length > 0) {
@@ -2286,7 +2291,7 @@
     async function startEventLongPoll() {
       while (sessionToken) {
         try {
-          const res = await fetch(`${API_BASE}/api/remote/events?since=${encodeURIComponent(lastEventId)}&timeout=25`, {
+          const res = await fetch(`${API_BASE}/api/remote/events/?since=${encodeURIComponent(lastEventId)}&timeout=25`, {
             headers: authHeaders()
           });
           if (handleUnauthorized(res)) break;
@@ -2307,7 +2312,7 @@
       if (ev.type === 'approval_needed') {
         loadPendingApprovals();
       } else if (ev.type === 'turn_completed') {
-        if (currentConversationId && (!ev.conversation_id || ev.conversation_id === currentConversationId)) {
+        if (currentConvoId && (!ev.conversation_id || ev.conversation_id === currentConvoId)) {
           loadCurrentConversation();
         }
       }
@@ -2356,23 +2361,23 @@
       <div class="robodog-title-group">
         <div class="robodog-title">
           <span>Robo-Dog Watchdog</span>
-          <span class="robodog-badge" id="roboDogTypeTag">C?NH B?O</span>
+          <span class="robodog-badge" id="roboDogTypeTag">CẢNH BÁO</span>
         </div>
       </div>
-      <button class="robodog-close" onclick="dismissRoboDogPopup()" title="??ng">?</button>
+      <button class="robodog-close" onclick="dismissRoboDogPopup()" title="Đóng">✕</button>
     </div>
     <div class="robodog-reason" id="roboDogReasonText">
-      Ph?t hi?n agent c?n ch? ?...
+      Agent cần sự chú ý của bạn...
     </div>
     <div class="robodog-actions">
-      <button class="robodog-btn robodog-btn-continue" onclick="handleRoboDogContinue()" title="?i?n 'continue' v?o khung chat (kh?ng t? g?i)">
-        Ti?p t?c
+      <button class="robodog-btn robodog-btn-continue" onclick="handleRoboDogContinue()" title="Điền 'continue' vào khung chat (không tự gửi)">
+        Tiếp tục
       </button>
-      <button class="robodog-btn robodog-btn-stop" onclick="handleRoboDogStop()" title="D?ng agent">
-        D?ng
+      <button class="robodog-btn robodog-btn-stop" onclick="handleRoboDogStop()" title="Dừng agent">
+        Dừng
       </button>
-      <button class="robodog-btn robodog-btn-snooze" onclick="handleRoboDogSnooze()" title="T?m d?ng c?nh b?o 30 ph?t">
-        T?m d?ng 30p
+      <button class="robodog-btn robodog-btn-snooze" onclick="handleRoboDogSnooze()" title="Tạm dừng cảnh báo 30 phút">
+        Tạm dừng 30p
       </button>
     </div>
   </div>

@@ -142,7 +142,7 @@ public class MainActivity extends Activity {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 initAndStartSpeech(pendingSpeechLang);
             } else {
-                Toast.makeText(this, "C?n c?p quy?n Microphone ?? s? d?ng gi?ng n?i!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Cần cấp quyền Microphone để sử dụng giọng nói!", Toast.LENGTH_SHORT).show();
                 sendSpeechEvent("onSpeechError", "permission_denied");
             }
         }

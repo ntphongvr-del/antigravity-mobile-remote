@@ -13,6 +13,10 @@ KNOWN_CLOUDFLARED_SHA256 = {
     "darwin-amd64": "5c55e77da7012cebca19170357e196176c48c9647cc2ead404702fa125ddbd86",
 }
 
+KNOWN_CLOUDFLARED_ARCHIVE_SHA256 = {
+    "darwin-amd64": "02f3edfd87684dd5b705607688e4eb4b323f6e777b81e7b3a85af556aa356848",
+}
+
 CLOUDFLARED_ASSETS = {
     "windows-amd64": "cloudflared-windows-amd64.exe",
     "linux-amd64": "cloudflared-linux-amd64",
@@ -105,7 +109,7 @@ def ensure_cloudflared(dest_dir: str = None, expected_sha256: str = None, downlo
     os.makedirs(dest_dir, exist_ok=True)
 
     platform_key = get_platform_key()
-    bin_name = "cloudflared.exe" if os.name == "nt" else "cloudflared"
+    bin_name = "cloudflared.exe" if platform_key.startswith("windows") else "cloudflared"
     target_path = os.path.join(dest_dir, bin_name)
 
     if expected_sha256 is None:
@@ -148,24 +152,34 @@ def ensure_cloudflared(dest_dir: str = None, expected_sha256: str = None, downlo
             for chunk in iter(lambda: resp.read(65536), b""):
                 out.write(chunk)
 
-        if not verify_cloudflared_checksum(tmp_path, expected_sha256):
+        is_archive = download_url.endswith(".tgz") or tmp_path.endswith(".tgz")
+        expected_dl_sha = KNOWN_CLOUDFLARED_ARCHIVE_SHA256.get(platform_key, expected_sha256) if is_archive else expected_sha256
+
+        if not verify_cloudflared_checksum(tmp_path, expected_dl_sha):
             if os.path.exists(tmp_path):
                 try:
                     os.remove(tmp_path)
                 except Exception:
                     pass
-            raise ValueError(f"Downloaded cloudflared failed SHA-256 checksum verification: expected {expected_sha256}")
+            raise ValueError(f"Downloaded cloudflared failed SHA-256 checksum verification: expected {expected_dl_sha}")
 
-        if download_url.endswith(".tgz") or tmp_path.endswith(".tgz"):
+        if is_archive:
             import tarfile
             with tarfile.open(tmp_path, "r:gz") as tar:
-                # Add filter="data" with fallback for older Python versions
                 if hasattr(tarfile, "data_filter"):
                     tar.extractall(path=dest_dir, filter="data")
                 else:
                     tar.extractall(path=dest_dir)
             if os.path.exists(tmp_path):
                 os.remove(tmp_path)
+            # Verify extracted binary
+            if not verify_cloudflared_checksum(target_path, expected_sha256):
+                if os.path.exists(target_path):
+                    try:
+                        os.remove(target_path)
+                    except Exception:
+                        pass
+                raise ValueError(f"Extracted cloudflared binary failed SHA-256 checksum verification: expected {expected_sha256}")
         else:
             os.replace(tmp_path, target_path)
 

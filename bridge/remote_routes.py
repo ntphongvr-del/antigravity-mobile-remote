@@ -197,7 +197,7 @@ def handle_remote_get(handler, path):
             return True
         handler.respond_json({
             "success": True,
-            "settings": agent_watcher.watchdog.settings,
+            "settings": agent_watcher.watchdog.get_settings(),
             "is_snoozed": agent_watcher.watchdog.is_snoozed(),
             "snooze_until": agent_watcher.watchdog.snooze_until
         })
@@ -369,11 +369,26 @@ def handle_remote_post(handler, path, body):
     elif path == "/api/remote/watchdog/snooze":
         if not require_session(handler, body):
             return True
-        dur = float(body.get("duration", 1800.0)) if isinstance(body, dict) else 1800.0
-        # Cap duration between 60s and 86400s
-        dur = max(60.0, min(dur, 86400.0))
-        agent_watcher.watchdog.snooze(dur)
-        handler.respond_json({"success": True, "snoozed": True, "snooze_until": agent_watcher.watchdog.snooze_until})
+        minutes = 30.0
+        if isinstance(body, dict):
+            if "minutes" in body:
+                try:
+                    minutes = float(body["minutes"])
+                except (ValueError, TypeError):
+                    minutes = 30.0
+            elif "duration" in body:
+                try:
+                    minutes = float(body["duration"]) / 60.0
+                except (ValueError, TypeError):
+                    minutes = 30.0
+        minutes = max(1.0, min(minutes, 240.0))
+        agent_watcher.watchdog.snooze(minutes=minutes)
+        handler.respond_json({
+            "success": True,
+            "snoozed": True,
+            "minutes": minutes,
+            "snooze_until": agent_watcher.watchdog.snooze_until
+        })
         return True
 
     # 4. APPROVE / REJECT PENDING ACTIONS

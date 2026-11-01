@@ -2,21 +2,32 @@ import time
 import re
 import json
 import datetime
+import os
 
 class RoboDogWatchdog:
     """
-    RoboDogWatchdog: Watches agent transcript and execution state.
+    RoboDogWatchdog: Passive agent watchdog.
     Produces alert items only; NEVER acts (does not send messages, approve, or execute commands).
     """
 
-    def __init__(self, debounce_seconds: float = 600.0, snooze_seconds: float = 1800.0):
+    def __init__(self, data_dir: str = None, debounce_seconds: float = 600.0, snooze_seconds: float = 1800.0):
         self.debounce_seconds = debounce_seconds  # 10 min
-        self.snooze_seconds = snooze_seconds      # 30 min
+        self.snooze_seconds = snooze_seconds      # 30 min (1800s)
         self.snooze_until = 0.0
 
+        if data_dir is None:
+            try:
+                from bridge.app_platform import get_data_dir
+                data_dir = get_data_dir()
+            except Exception:
+                data_dir = os.path.abspath("data")
+        self.data_dir = data_dir
+        self.settings_file = os.path.join(self.data_dir, "watchdog_settings.json")
+
+        # Defaults: master ON, popup OFF, bark OFF, vibration ON, notification ON
         self.settings = {
             "master_enabled": True,
-            "popup_enabled": True,
+            "popup_enabled": False,
             "bark_enabled": False,
             "vibration_enabled": True,
             "notification_enabled": True,
@@ -27,6 +38,8 @@ class RoboDogWatchdog:
                 "waiting": True
             }
         }
+
+        self.load_settings()
 
         # cid -> {"last_active_time": float, "last_step_index": int, "status": str}
         self.conversation_progress = {}
@@ -40,7 +53,28 @@ class RoboDogWatchdog:
         # (cid, alert_type) -> alert_dict
         self.active_alerts = {}
 
-    def update_settings(self, new_settings: dict):
+    def load_settings(self):
+        """Loads persisted watchdog settings from data_dir/watchdog_settings.json."""
+        if not os.path.exists(self.settings_file):
+            return
+        try:
+            with open(self.settings_file, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+            if isinstance(saved, dict):
+                self._apply_dict(saved)
+        except Exception:
+            pass
+
+    def save_settings(self):
+        """Persists current watchdog settings to data_dir/watchdog_settings.json."""
+        try:
+            os.makedirs(self.data_dir, exist_ok=True)
+            with open(self.settings_file, "w", encoding="utf-8") as f:
+                json.dump(self.get_settings(), f, indent=2, ensure_ascii=False)
+        except Exception:
+            pass
+
+    def _apply_dict(self, new_settings: dict):
         if not isinstance(new_settings, dict):
             return
         if "enabled" in new_settings:
@@ -64,6 +98,10 @@ class RoboDogWatchdog:
                 if ak in types_dict:
                     self.settings["alerts"][ak] = bool(types_dict[ak])
 
+    def update_settings(self, new_settings: dict):
+        self._apply_dict(new_settings)
+        self.save_settings()
+
     def get_settings(self) -> dict:
         return {
             "enabled": self.settings["master_enabled"],
@@ -77,10 +115,14 @@ class RoboDogWatchdog:
             "alerts": dict(self.settings["alerts"])
         }
 
-    def snooze(self, duration_minutes: float = None):
-        """Snoozes alerts for the given duration in minutes (default 30 min)."""
-        dur_sec = (duration_minutes * 60.0) if duration_minutes is not None else self.snooze_seconds
-        self.snooze_until = time.time() + dur_sec
+    def snooze(self, minutes: float = 30.0, seconds: float = None):
+        """Snoozes alerts for the given duration in minutes (default 30 min, 1800s). Clamped between 1 and 240 min."""
+        if seconds is not None:
+            clamped_sec = max(60.0, min(float(seconds), 14400.0))
+            self.snooze_until = time.time() + clamped_sec
+        else:
+            clamped_min = max(1.0, min(float(minutes), 240.0))
+            self.snooze_until = time.time() + (clamped_min * 60.0)
 
     def is_snoozed(self, now: float = None) -> bool:
         t = time.time() if now is None else now
@@ -114,7 +156,6 @@ class RoboDogWatchdog:
             return float(val)
         if isinstance(val, str) and val.strip():
             try:
-                # Handle ISO 8601 strings
                 s = val.strip().replace("Z", "+00:00")
                 dt = datetime.datetime.fromisoformat(s)
                 return dt.timestamp()
@@ -151,7 +192,7 @@ class RoboDogWatchdog:
             combined = content + " " + thinking
             if re.search(r"User cancelled agent execution|Task execution was cancelled|Cascade execution was cancelled|Cancelled by user", combined, re.IGNORECASE):
                 cancelled_detected = True
-                cancel_reason = "T?c v? ?? b? ng??i d?ng hu? b? (b? h?y)."
+                cancel_reason = "Tác vụ đã bị người dùng hủy bỏ (bị hủy)."
                 break
 
         if cancelled_detected:
@@ -174,12 +215,11 @@ class RoboDogWatchdog:
                 "last_step_index": step_idx,
                 "status": state
             }
-            # Check if historical entry already stalled
             if state == "running" and (now - ref_time) >= 300.0:
                 elapsed_min = max(5, int((now - ref_time) // 60))
                 if self.settings["alerts"].get("stalled", True):
                     if not self._is_debounced(cid, "stalled", now):
-                        reason = f"Agent ?ang ch?y nh?ng ??ng im kh?ng c? b??c m?i h?n {elapsed_min} ph?t."
+                        reason = f"Agent đang chạy nhưng đứng im không có bước mới hơn {elapsed_min} phút."
                         alerts_to_emit.append(self._emit_alert(cid, "stalled", reason, now))
             else:
                 self.clear_condition(cid, "stalled")
@@ -190,7 +230,7 @@ class RoboDogWatchdog:
                     elapsed_min = max(5, int(elapsed // 60))
                     if self.settings["alerts"].get("stalled", True):
                         if not self._is_debounced(cid, "stalled", now):
-                            reason = f"Agent ?ang ch?y nh?ng ??ng im kh?ng c? b??c m?i h?n {elapsed_min} ph?t."
+                            reason = f"Agent đang chạy nhưng đứng im không có bước mới hơn {elapsed_min} phút."
                             alerts_to_emit.append(self._emit_alert(cid, "stalled", reason, now))
             else:
                 self.clear_condition(cid, "stalled")
@@ -229,7 +269,7 @@ class RoboDogWatchdog:
         if loop_found:
             if self.settings["alerts"].get("loop", True):
                 if not self._is_debounced(cid, "loop", now):
-                    reason = f"Ph?t hi?n Agent l?p l?i l?nh {loop_name} l?p l?i 3 l?n li?n ti?p."
+                    reason = f"Phát hiện Agent lặp lại lệnh {loop_name} 3 lần trong 10 bước gần đây."
                     alerts_to_emit.append(self._emit_alert(cid, "loop", reason, now))
         else:
             self.clear_condition(cid, "loop")
@@ -259,7 +299,7 @@ class RoboDogWatchdog:
                 elapsed_min = max(2, int(wait_elapsed // 60))
                 if self.settings["alerts"].get("waiting", True):
                     if not self._is_debounced(cid, "waiting", now):
-                        reason = f"?ang ch? duy?t l?nh h?n {elapsed_min} ph?t."
+                        reason = f"Đang chờ duyệt lệnh hơn {elapsed_min} phút."
                         alerts_to_emit.append(self._emit_alert(cid, "waiting", reason, now))
         else:
             if cid in self.waiting_start:
