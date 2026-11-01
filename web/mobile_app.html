@@ -1607,13 +1607,19 @@
 
     window.onSpeechError = function(errorMsg) {
       setMicListening(false);
+      let title = "Lỗi nhận diện giọng nói";
+      let desc = errorMsg;
       if (errorMsg === 'permission_needed' || errorMsg === 'permission_denied') {
-        alert("Ứng dụng cần quyền Microphone để sử dụng tính năng giọng nói.");
+        desc = "Ứng dụng cần quyền Microphone để sử dụng tính năng giọng nói.";
       } else if (errorMsg === 'network_error') {
-        alert("Lỗi kết nối mạng giọng nói. Vui lòng thử lại.");
+        desc = "Lỗi kết nối mạng giọng nói. Vui lòng thử lại.";
       } else if (errorMsg === 'not_supported') {
-        alert("Thiết bị chưa hỗ trợ dịch vụ giọng nói Google Speech.");
-      } else if (errorMsg && errorMsg !== 'no_match') {
+        desc = "Thiết bị chưa hỗ trợ hoặc chưa bật Google Voice / Google app.";
+      } else if (errorMsg === 'no_match') {
+        desc = "Không nhận diện được giọng nói. Vui lòng thử lại.";
+      }
+      showToast(title, desc || errorMsg);
+      if (errorMsg && errorMsg !== 'no_match') {
         console.warn("Voice input error:", errorMsg);
       }
     };
@@ -2319,10 +2325,50 @@
       loadConversationsTree();
     }
 
-    function showToast(title, summary) {}
-    function dismissToast() {}
-    function handleToastAction() {}
-    function viewPendingFromToast() {}
+    let toastTimeout = null;
+    function showToast(title, summary) {
+      let toast = document.getElementById('appToast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'appToast';
+        toast.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%);background:#151d24;color:#f1f5f9;border:1px solid rgba(255,255,255,0.18);border-radius:10px;padding:10px 18px;box-shadow:0 8px 24px rgba(0,0,0,0.6);z-index:99999;max-width:90%;width:max-content;font-size:13px;transition:all 0.25s ease;display:flex;align-items:center;gap:8px;pointer-events:auto;';
+        toast.onclick = dismissToast;
+        document.body.appendChild(toast);
+      }
+      const safeTitle = title ? escapeHtml(title) : '';
+      const safeSummary = summary ? escapeHtml(summary) : '';
+      toast.innerHTML = (safeTitle ? `<strong>${safeTitle}</strong>` : '') +
+                        (safeTitle && safeSummary ? ': ' : '') +
+                        (safeSummary ? `<span>${safeSummary}</span>` : '');
+      toast.style.display = 'flex';
+      toast.style.opacity = '1';
+      toast.style.transform = 'translateX(-50%) translateY(0)';
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        dismissToast();
+      }, 4000);
+    }
+
+    function dismissToast() {
+      const toast = document.getElementById('appToast');
+      if (toast) {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(-50%) translateY(-10px)';
+        setTimeout(() => {
+          if (toast) toast.style.display = 'none';
+        }, 250);
+      }
+    }
+
+    function handleToastAction() {
+      dismissToast();
+    }
+
+    function viewPendingFromToast() {
+      dismissToast();
+      loadPendingApprovals();
+    }
 
     function disconnect() {
       if (confirm("Bạn có muốn đổi kết nối sang máy tính PC khác không?")) {

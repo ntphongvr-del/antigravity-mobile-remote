@@ -26,7 +26,6 @@ public class MainActivity extends Activity {
     private WebView webView;
     private SharedPreferences prefs;
     private String currentServerBase = "";
-    private android.speech.SpeechRecognizer speechRecognizer;
     private String pendingSpeechLang = "vi-VN";
     public static volatile boolean isAppInForeground = false;
 
@@ -144,10 +143,6 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         isAppInForeground = false;
         if (prefs != null) prefs.edit().putBoolean("is_in_foreground", false).apply();
-        if (speechRecognizer != null) {
-            try { speechRecognizer.destroy(); } catch (Exception e) {}
-            speechRecognizer = null;
-        }
         super.onDestroy();
     }
 
@@ -156,7 +151,7 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == 102) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                initAndStartSpeech(pendingSpeechLang);
+                launchSpeechDialog(pendingSpeechLang);
             } else {
                 Toast.makeText(this, "Cần cấp quyền Microphone để sử dụng giọng nói!", Toast.LENGTH_SHORT).show();
                 sendSpeechEvent("onSpeechError", "permission_denied");
@@ -186,114 +181,32 @@ public class MainActivity extends Activity {
                 return;
             }
         }
-        initAndStartSpeech(pendingSpeechLang);
+        launchSpeechDialog(pendingSpeechLang);
     }
 
     private void launchSpeechDialog(final String lang) {
-        try {
-            Intent intent = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-            intent.putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
-            intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, lang);
-            intent.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Nói với Antigravity...");
-            startActivityForResult(intent, 103);
-            sendSpeechStatus(true);
-        } catch (Exception ex) {
-            sendSpeechStatus(false);
-            sendSpeechEvent("onSpeechError", "not_supported");
-            Toast.makeText(this, "Thiết bị chưa cài đặt hoặc bật Google Voice!", Toast.LENGTH_LONG).show();
-        }
-    }
-
-    private void initAndStartSpeech(final String lang) {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
                 try {
-                    if (speechRecognizer != null) {
-                        try { speechRecognizer.destroy(); } catch (Exception ignored) {}
-                        speechRecognizer = null;
-                    }
-                    if (!android.speech.SpeechRecognizer.isRecognitionAvailable(MainActivity.this)) {
-                        launchSpeechDialog(lang);
-                        return;
-                    }
-                    speechRecognizer = android.speech.SpeechRecognizer.createSpeechRecognizer(MainActivity.this);
-                    if (speechRecognizer == null) {
-                        launchSpeechDialog(lang);
-                        return;
-                    }
-                    speechRecognizer.setRecognitionListener(new android.speech.RecognitionListener() {
-                        @Override
-                        public void onReadyForSpeech(Bundle params) {
-                            sendSpeechStatus(true);
-                        }
-                        @Override
-                        public void onBeginningOfSpeech() {}
-                        @Override
-                        public void onRmsChanged(float rmsdB) {}
-                        @Override
-                        public void onBufferReceived(byte[] buffer) {}
-                        @Override
-                        public void onEndOfSpeech() {
-                            sendSpeechStatus(false);
-                        }
-                        @Override
-                        public void onError(int error) {
-                            sendSpeechStatus(false);
-                            if (error == android.speech.SpeechRecognizer.ERROR_CLIENT || error == android.speech.SpeechRecognizer.ERROR_SERVER) {
-                                launchSpeechDialog(lang);
-                                return;
-                            }
-                            String msg = "speech_error_" + error;
-                            if (error == android.speech.SpeechRecognizer.ERROR_NETWORK || error == android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT) {
-                                msg = "network_error";
-                            } else if (error == android.speech.SpeechRecognizer.ERROR_NO_MATCH) {
-                                msg = "no_match";
-                            } else if (error == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
-                                msg = "permission_needed";
-                            }
-                            sendSpeechEvent("onSpeechError", msg);
-                        }
-                        @Override
-                        public void onResults(Bundle results) {
-                            sendSpeechStatus(false);
-                            if (results != null) {
-                                java.util.ArrayList<String> matches = results.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
-                                if (matches != null && !matches.isEmpty()) {
-                                    sendSpeechResult(matches.get(0));
-                                }
-                            }
-                        }
-                        @Override
-                        public void onPartialResults(Bundle partialResults) {}
-                        @Override
-                        public void onEvent(int eventType, Bundle params) {}
-                    });
-
                     Intent intent = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
                     intent.putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
                     intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-                    intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, lang);
-                    intent.putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
-                    speechRecognizer.startListening(intent);
-                } catch (Exception e) {
-                    launchSpeechDialog(lang);
+                    intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, (lang != null && !lang.isEmpty()) ? lang : "vi-VN");
+                    intent.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Nói với Antigravity...");
+                    startActivityForResult(intent, 103);
+                    sendSpeechStatus(true);
+                } catch (Exception ex) {
+                    sendSpeechStatus(false);
+                    Toast.makeText(MainActivity.this, "Cần bật Google Voice / Google app", Toast.LENGTH_LONG).show();
+                    sendSpeechEvent("onSpeechError", "not_supported");
                 }
             }
         });
     }
 
     public void stopListening() {
-        runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                if (speechRecognizer != null) {
-                    try { speechRecognizer.stopListening(); } catch (Exception e) {}
-                }
-                sendSpeechStatus(false);
-            }
-        });
+        sendSpeechStatus(false);
     }
 
     private void sendSpeechStatus(final boolean listening) {
@@ -456,7 +369,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean isVoiceAvailable() {
-            return android.speech.SpeechRecognizer.isRecognitionAvailable(MainActivity.this);
+            return true;
         }
 
         @JavascriptInterface
